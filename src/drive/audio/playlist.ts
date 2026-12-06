@@ -1,10 +1,10 @@
 /**
- * The phone's playlist: the Keystatic "Music" singleton (src/content/music), in an
+ * The phone's playlist (src/data/playlist.json, every track CC0 and in CREDITS.md), in an
  * order of the visitor's own. The first visit shuffles it with the visit's seed;
  * after that the order and the track they were on are remembered, and the track
  * starts again from the top (brief: Phone music player).
  */
-import data from '../../content/music/index.json';
+import data from '../../data/playlist.json';
 import { car, notify } from '../car';
 import { hash, Rng, SEED } from '../rng';
 

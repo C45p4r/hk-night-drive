@@ -32,21 +32,5 @@ const site = defineCollection({
   }),
 });
 
-// Keystatic's "Music" singleton → src/content/music/index.json (the phone's playlist)
-const music = defineCollection({
-  loader: glob({ pattern: 'index.json', base: './src/content/music' }),
-  schema: z.object({
-    tracks: z.array(
-      z.object({
-        title: z.string(),
-        artist: z.string(),
-        album: z.string(),
-        file: z.string(),
-        source: z.string().url(),
-        licence: z.string(),
-      }),
-    ),
-  }),
-});
 
-export const collections = { projects, posts, site, music };
+export const collections = { projects, posts, site };
