@@ -1,0 +1,70 @@
+---
+// Anything that isn't the drive (including the old portfolio page URLs) lands here.
+const home = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Wrong turn | HK Night Drive</title>
+    <link rel="icon" href={`${home}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <main>
+      <p class="plate" aria-hidden="true">404</p>
+      <h1>Wrong turn</h1>
+      <p>There's no road here. The drive is waiting where you left it.</p>
+      <p><a href={home}>Back to the drive</a></p>
+    </main>
+  </body>
+</html>
+
+<style>
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: #070a1c;
+    color: #e8e6f0;
+    font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  main {
+    min-height: 100%;
+    display: grid;
+    place-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+  /* The exit-number plate from the gantry: white on black. */
+  .plate {
+    justify-self: center;
+    margin: 0 0 1rem;
+    padding: 0.05em 0.4em;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.25rem;
+  }
+  h1 {
+    margin: 0 0 0.4rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+  }
+  p {
+    margin: 0 0 0.8rem;
+    color: #b9c6d8;
+  }
+  a {
+    color: #8fd3ff;
+    text-underline-offset: 3px;
+  }
+  a:focus-visible {
+    outline: 2px solid #22b8ff;
+    outline-offset: 3px;
+  }
+</style>

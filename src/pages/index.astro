@@ -1,12 +1,6 @@
 ---
-// Home: the drive, with the one-line intro on the windscreen HUD.
-// The headline and tagline come from Keystatic's "Site settings" singleton.
-import { getEntry } from 'astro:content';
+// The drive: the whole experience is this one page. The car park intro, the cabin, the
+// endless Corridor and the About this drive dialog all live in the layout.
 import Base from '../layouts/Base.astro';
-import Hud from '../components/Hud.astro';
-
-const site = (await getEntry('site', 'index'))?.data;
 ---
-<Base>
-  <Hud headline={site?.headline ?? '[Name · Role]'} tagline={site?.tagline} />
-</Base>
+<Base />

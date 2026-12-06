@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
-import markdoc from '@astrojs/markdoc';
-import keystatic from '@keystatic/astro';
 
 /**
  * public/_ref holds the Lexus press photos used by the dev `G` overlay. They are
@@ -27,14 +25,14 @@ function stripEditorialRefs() {
   };
 }
 
-// Pages are prerendered to static HTML by default.
-// Only Keystatic's /keystatic and /api/keystatic routes run on demand on the Worker.
+// Everything is prerendered to static HTML: the drive is one page (plus the 404 page),
+// and the Worker only serves the built assets.
 export default defineConfig({
   site: 'https://c45p4r.dev',
   // No sessions or Cloudflare Images for now, so no KV / Images bindings get provisioned.
   session: false,
   adapter: cloudflare({ imageService: 'passthrough' }),
-  integrations: [react(), markdoc(), keystatic(), stripEditorialRefs()],
+  integrations: [react(), stripEditorialRefs()],
   vite: {
     resolve: {
       // The drive renders with WebGPURenderer, so every bare `three` import (ours and

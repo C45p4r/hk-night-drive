@@ -19,10 +19,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
-    "@astrojs/markdoc": "^2.1.6",
     "@astrojs/react": "^7.1.9",
-    "@keystatic/astro": "^6.0.0",
-    "@keystatic/core": "^0.6.10",
     "@nanostores/react": "^2.0.1",
     "@react-three/fiber": "^9.8.2",
     "astro": "^7.4.14",
