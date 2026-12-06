@@ -1,8 +1,8 @@
 /**
- * Keeps the visor's HTML links on the 3D papers: each frame the papers' visible
- * corners are projected through the live camera (eyeLift, FOV, bumps and head turns
- * included) and the links are mapped onto them. The paper under the pointer or
- * keyboard focus slides a little further out of the pouch.
+ * Keeps the visor's HTML button on the 3D card: each frame the card's visible corners
+ * are projected through the live camera (eyeLift, FOV, bumps and head turns included)
+ * and the button is mapped onto them. Under the pointer or keyboard focus the card
+ * slides a little further out of the pouch.
  */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';

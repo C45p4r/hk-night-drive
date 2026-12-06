@@ -3,7 +3,7 @@
  * space, so the camera and layout can be proven before detailed modelling.
  * One component per part group. It stands in for the Blender cabin (CabinModel)
  * with `?cabin=blockout`, and if the model fails to load. The live parts (the
- * cluster screen, the visor papers) are mounted by Cabin either way.
+ * cluster screen, the visor card) are mounted by Cabin either way.
  */
 import { useEffect } from 'react';
 import { $cabinReady } from '../state';

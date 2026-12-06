@@ -10,7 +10,7 @@ import { useEffect, useMemo } from 'react';
 import { MeshBasicMaterial } from 'three/webgpu';
 import { car, currentNotice, flasherOn, START_UP, startPhase } from '../car';
 import { drive } from '../sim';
-import { $drive, $page, LANE_PAGES } from '../state';
+import { $drive } from '../state';
 import { CLUSTER_RECT, ClusterTexture, type ClusterState } from './clusterTexture';
 import { faces } from './faces';
 import { mat } from './materials';
@@ -47,12 +47,11 @@ function clusterState(): ClusterState {
   const sweep = car.power === 'starting' ? ease(startPhase(START_UP.sweepUp)) * (1 - ease(startPhase(START_UP.sweepDown))) : 0;
   const hybrid = car.power === 'starting' ? sweep * 2 - 1 : parked ? 0 : Math.max(-1, Math.min(car.ev ? 0.3 : 1, 0.12 + drive.accel / 2.2));
 
-  const lanePage = d.lane === 5 ? '' : LANE_PAGES[d.lane].toUpperCase();
-  const lane = d.lane === 5 ? 'THROUGH LANE' : `${lanePage} LANE`;
+  const lane = d.lane === 5 ? 'THROUGH LANE' : 'EXIT LANE';
   let status = d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane;
   if (car.pullOver && !parked) status = 'PULLING OVER · NEXT LAY-BY';
-  else if (d.phase === 'exiting') status = `EXIT · ${lanePage}`;
-  else if (parked) status = drive.parkedPage ? `PARKED · ${$page.get().toUpperCase()}` : 'PARKED';
+  else if (d.phase === 'exiting') status = 'LAY-BY AHEAD';
+  else if (parked) status = 'PARKED';
 
   const lit = flasherOn();
   return {

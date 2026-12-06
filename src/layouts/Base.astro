@@ -1,6 +1,6 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 import Drive from '../drive/Drive';
+import AboutDialog from '../components/AboutDialog.astro';
 import Intro from '../components/Intro.astro';
 import LitePoster from '../components/LitePoster.astro';
 import ViewToggle from '../components/ViewToggle.astro';
@@ -63,11 +63,10 @@ const {
         if (intro) root.dataset.intro = intro;
       })();
     </script>
-    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
-    <div class="stage" transition:persist="stage" aria-hidden="true">
+    <div class="stage" aria-hidden="true">
       <LitePoster />
       <Drive client:only="react" />
     </div>
@@ -75,6 +74,14 @@ const {
     <ViewToggle />
     <Intro />
     <main id="content" tabindex="-1">
+      <header class="title">
+        <h1 class="title__name">HK Night Drive</h1>
+        <p class="title__line">
+          An endless night drive along Hong Kong’s Island Eastern Corridor, from the driver’s seat of a Lexus CT200h. The
+          car drives itself; the card in the sun visor has the controls and credits.
+        </p>
+      </header>
+      <AboutDialog />
       <slot />
     </main>
   </body>
@@ -152,6 +159,39 @@ const {
   }
   main:focus {
     outline: none;
+  }
+
+  /* The page's title: read by screen readers over the drive, shown in Simple view. */
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-view='simple'] .title {
+    position: static;
+    width: min(36rem, calc(100vw - 32px));
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin: 18vh auto 0;
+    text-align: center;
+    color: var(--hud-soft);
+    text-shadow: 0 0 12px rgba(34, 184, 255, 0.55);
+  }
+  .title__name {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.6vw, 1.6rem);
+    font-weight: 600;
+    color: #d9f1ff;
+  }
+  .title__line {
+    margin: 0.3em 0 0;
+    font-size: clamp(0.8rem, 0.95vw, 0.95rem);
+    opacity: 0.85;
   }
 
   .skip-link {

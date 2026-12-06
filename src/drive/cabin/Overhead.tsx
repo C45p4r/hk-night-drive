@@ -1,16 +1,14 @@
 /**
  * Overhead: the headliner along the windscreen header, the rear-view mirror on its
  * stalk (traced, left of centre), the passenger visor stowed, and the driver's visor
- * half down with its pouch. Paper corners stick out of the pouch, one per page (Work,
- * Notes, CV, About, and a name card for Contact), with an Octopus card and a parking
- * ticket under the strap as decoration.
+ * half down with its pouch. One card sticks out of the pouch (it opens About this
+ * drive), with an Octopus card and a car park ticket under the strap as decoration.
  *
  * Neither visor is in the press photo, so they're drawn in metres on their own planes.
- * `visorPapers()` gives each paper's visible corner in eye space, for the HTML links
- * that sit on them (see VisorLinks).
+ * `visorPapers()` gives the card's visible corner in eye space, for the HTML button
+ * that sits on it (see VisorLinks).
  */
 import { BoxGeometry, CylinderGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import type { PageId } from '../state';
 import { faces } from './faces';
 import { mat } from './materials';
 import { Meshes, type MeshSpec } from './parts';
@@ -61,16 +59,10 @@ function hanging(cx: number, top: number, w: number, h: number, deg: number): Pt
   ).map(([x, y]) => [cx + x * c - y * s, top + x * s + y * c] as Pt);
 }
 
-type Paper = { id: PageId; label: string; cx: number; w: number; out: number; deg: number };
+type Paper = { id: string; label: string; cx: number; w: number; out: number; deg: number };
 
-/** Left to right across the pouch; `out` is how far each sticks out past the visor's edge. */
-const PAPERS: Paper[] = [
-  { id: 'work', label: 'Work', cx: -0.01, w: 0.04, out: 0.068, deg: -3 },
-  { id: 'notes', label: 'Notes', cx: 0.035, w: 0.04, out: 0.06, deg: 2 },
-  { id: 'cv', label: 'CV', cx: 0.08, w: 0.04, out: 0.072, deg: -1 },
-  { id: 'about', label: 'About', cx: 0.125, w: 0.04, out: 0.058, deg: 3 },
-  { id: 'contact', label: 'Contact', cx: 0.172, w: 0.05, out: 0.052, deg: -2 },
-];
+/** What sticks out of the pouch; `out` is how far past the visor's edge. A name-card-sized card, a little askew. */
+const PAPERS: Paper[] = [{ id: 'about', label: 'About this drive', cx: 0.09, w: 0.07, out: 0.064, deg: -3 }];
 const PAPER_TOP = -0.1;
 /** Each paper sits a little in front of the one to its left, like papers stacked in a pouch. */
 const paperLift = (i: number) => 0.0022 + i * 0.0004;
@@ -83,7 +75,7 @@ function paperOutline(p: Paper): Pt[] {
 export const PAPER_SLIDE = visor.v.clone().negate();
 
 /** Each paper's visible part (below the visor's edge) as four eye-space corners, top-left first. */
-export function visorPapers(): { id: PageId; label: string; corners: Vector3[] }[] {
+export function visorPapers(): { id: string; label: string; corners: Vector3[] }[] {
   return PAPERS.map((p, i) => {
     const [tl, tr, br, bl] = paperOutline(p);
     const edge = -VISOR_DEPTH;
@@ -117,8 +109,7 @@ function box(w: number, h: number, d: number, at: Vector3) {
 function build(): MeshSpec[] {
   const { headliner, rearMirror } = faces;
   const out: MeshSpec[] = [];
-  const add = (name: string, geometry: MeshSpec['geometry'], material: MeshSpec['material']) =>
-    out.push({ name, geometry, material });
+  const add = (name: string, geometry: MeshSpec['geometry'], material: MeshSpec['material']) => out.push({ name, geometry, material });
 
   // Headliner from the windscreen header back over the seats, car centre to the
   // driver's roof rail, and the passenger visor stowed flat against it.
@@ -146,14 +137,14 @@ function build(): MeshSpec[] {
   add('visor-pouch', visor.slab(visor.metric(roundBox(-0.04, -0.165, 0.205, -0.085, 0.006, 0.006)), 0.006, 0.004), mat.panel);
   add('visor-strap', visor.slab(visor.metric(roundBox(-0.19, -0.152, -0.04, -0.132, 0.002, 0.002)), 0.004, 0.004), mat.panel);
 
-  // Octopus card (85.6 × 54 mm) and a parking ticket under the strap.
+  // Octopus card (85.6 × 54 mm) and a car park ticket under the strap.
   add('octopus-card', visor.slab(visor.metric(hanging(-0.08, -0.118, 0.0856, 0.054, 7)), 0.0008, 0.0022), mat.button);
   add('parking-ticket', visor.slab(visor.metric(hanging(-0.155, -0.1, 0.055, 0.092, -9)), 0.0004, 0.0018), mat.paper);
 
   return out;
 }
 
-/** The papers between the visor and the pouch, sticking out past its edge (the visor links). */
+/** The card between the visor and the pouch, sticking out past its edge (the visor's button). */
 function buildPapers(): MeshSpec[] {
   return PAPERS.map((p, i) => ({
     name: `paper-${p.id}`,
@@ -167,7 +158,7 @@ export function Overhead() {
   return <Meshes build={build} />;
 }
 
-/** The visor papers stay code-built: VisorLinks slides them and maps the links onto them. */
+/** The visor card stays code-built: VisorLinks slides it and maps the button onto it. */
 export function VisorPapers() {
   return <Meshes build={buildPapers} />;
 }

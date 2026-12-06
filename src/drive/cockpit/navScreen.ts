@@ -1,33 +1,30 @@
 /**
  * The 10.3-inch centre screen (brief: Centre panel): a heading-up nav map of the
- * road the car is on, with the pages as destinations, and a boot splash at start-up.
+ * road the car is on, and a boot splash at start-up.
  *
- * - The map is drawn from the road layout itself (road/layout.ts): the five lanes,
- *   the page lanes splitting off to the lay-by and back, the gantry, the harbour on
- *   the right and North Point's streets on the left. Distances across the road are
- *   drawn nine times larger than along it, as lane guidance widens a road.
- * - Pins at the lay-by for each page, and a destination list beside the map. The
- *   Remote Touch moves a cursor over them; pressing it (or clicking the screen) sets
- *   off for that page. MENU opens a menu of the pages.
+ * - The map is drawn from the road layout itself (road/layout.ts): the lanes, the
+ *   slip road splitting off past the lay-by and back, the gantry, the harbour on the
+ *   right and North Point's streets on the left. Distances across the road are drawn
+ *   nine times larger than along it, as lane guidance widens a road.
+ * - A pin at the lay-by, and a panel beside the map: the next lay-by and About this
+ *   drive. The Remote Touch moves a cursor over them; pressing it (or clicking the
+ *   screen) pulls over at the lay-by or opens the dialog. MENU opens a menu of them.
  * - Boot: the c45p4r splash fades in and out, then the map comes up.
  */
 import { car, clockText, START_UP, startPhase, STATIONS } from '../car';
 import { SIGN_LATIN } from '../fonts';
 import { GANTRY_S, LANE, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, slipShift } from '../road/layout';
 import { drive, laneAt } from '../sim';
-import { PAGE_LANES, type PageId } from '../state';
 import type { Display } from './screens';
 
-export type Destination = Exclude<PageId, 'home'>;
-export const DESTINATIONS: { page: Destination; label: string; pin: string }[] = [
-  { page: 'work', label: 'Work', pin: 'W' },
-  { page: 'notes', label: 'Notes', pin: 'N' },
-  { page: 'cv', label: 'CV', pin: 'CV' },
-  { page: 'about', label: 'About', pin: 'A' },
-  { page: 'contact', label: 'Contact', pin: '@' },
-];
+/** What the cursor can pick: pull over at the next lay-by, About this drive, or back to the map. */
+export type Target = { kind: 'layby' } | { kind: 'about' } | { kind: 'map' };
 
-export type Target = { kind: 'page'; page: Destination } | { kind: 'map' };
+/** The panel's rows (and the menu's tiles, with Map). */
+const ITEMS: { target: Target; label: string; pin: string }[] = [
+  { target: { kind: 'layby' }, label: 'Lay-by', pin: 'P' },
+  { target: { kind: 'about' }, label: 'About this drive', pin: 'i' },
+];
 
 /** The Remote Touch cursor (canvas px), the menu, and what the cursor is over. */
 export const nav = {
@@ -150,7 +147,7 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   }
   c.setLineDash([]);
 
-  // The gantry and the lay-by pins, in each loop in view.
+  // The gantry and the lay-by pin, in each loop in view.
   const loopBase = Math.floor(drive.s / LOOP) * LOOP;
   for (const base of [loopBase - LOOP, loopBase, loopBase + LOOP]) {
     const g = sy(base + GANTRY_S);
@@ -162,14 +159,9 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
     }
     const ly = sy(base + LAYBY_S);
     if (ly < y0 - 20 || ly > y0 + h + 20) continue;
-    for (const d of DESTINATIONS) {
-      const contact = d.page === 'contact';
-      const x = sx(laneCentre(PAGE_LANES[d.page]) + slipShift(base + LAYBY_S) - (contact ? LANE * 0.9 : 0));
-      const y = ly + (contact ? 26 : 0);
-      const hover = nav.hover?.kind === 'page' && nav.hover.page === d.page;
-      pin(c, x, y, d.pin, hover);
-      nav.hits.push({ target: { kind: 'page', page: d.page }, x: x - 12, y: y - 30, w: 24, h: 30, round: true });
-    }
+    const x = sx(laneCentre(1) + slipShift(base + LAYBY_S));
+    pin(c, x, ly, 'P', nav.hover?.kind === 'layby');
+    nav.hits.push({ target: { kind: 'layby' }, x: x - 12, y: ly - 30, w: 24, h: 30, round: true });
   }
 
   // Labels.
@@ -255,19 +247,19 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
   c.textAlign = 'left';
   c.fillStyle = C.muted;
   font(c, h * 0.065, 600);
-  c.fillText('Destinations', x0 + pad, y0 + h * 0.08);
+  c.fillText('Route', x0 + pad, y0 + h * 0.08);
   const rowH = h * 0.135;
   const top = y0 + h * 0.15;
   const metres = toLayby();
-  DESTINATIONS.forEach((d, i) => {
+  ITEMS.forEach((d, i) => {
     const y = top + i * rowH;
-    const hover = nav.hover?.kind === 'page' && nav.hover.page === d.page;
+    const hover = sameTarget(nav.hover, d.target);
     if (hover) {
       c.fillStyle = 'rgba(58, 160, 255, 0.28)';
       roundRect(c, x0 + pad * 0.5, y + 2, w - pad, rowH - 4, 6);
       c.fill();
     }
-    nav.hits.push({ target: { kind: 'page', page: d.page }, x: x0, y, w, h: rowH });
+    nav.hits.push({ target: d.target, x: x0, y, w, h: rowH });
     c.fillStyle = C.pin;
     c.beginPath();
     c.arc(x0 + pad + rowH * 0.18, y + rowH / 2, rowH * 0.18, 0, Math.PI * 2);
@@ -280,6 +272,7 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
     c.fillStyle = C.ink;
     font(c, rowH * 0.4, 600);
     c.fillText(d.label, x0 + pad + rowH * 0.5, y + rowH / 2);
+    if (d.target.kind !== 'layby') return;
     c.textAlign = 'right';
     c.fillStyle = C.muted;
     font(c, rowH * 0.32);
@@ -304,16 +297,17 @@ function drawMenu(c: CanvasRenderingContext2D, x0: number, y0: number, w: number
   c.fillStyle = 'rgba(4, 8, 18, 0.94)';
   c.fillRect(x0, y0, w, h);
   const items: { target: Target; label: string }[] = [
-    ...DESTINATIONS.map((d) => ({ target: { kind: 'page', page: d.page } as Target, label: d.label })),
+    { target: { kind: 'layby' }, label: 'Pull over' },
+    { target: { kind: 'about' }, label: 'About this drive' },
     { target: { kind: 'map' }, label: 'Map' },
   ];
   const cols = 3;
   const gap = w * 0.02;
   const tw = (w - gap * (cols + 1)) / cols;
-  const th = (h - gap * 3) / 2;
+  const th = (h - gap * 2) * 0.6;
   items.forEach((item, i) => {
     const x = x0 + gap + (i % cols) * (tw + gap);
-    const y = y0 + gap + Math.floor(i / cols) * (th + gap);
+    const y = y0 + (h - th) / 2 + Math.floor(i / cols) * (th + gap);
     const hover = sameTarget(nav.hover, item.target);
     c.fillStyle = hover ? 'rgba(58, 160, 255, 0.4)' : 'rgba(30, 44, 78, 0.8)';
     roundRect(c, x, y, tw, th, 10);
@@ -324,7 +318,7 @@ function drawMenu(c: CanvasRenderingContext2D, x0: number, y0: number, w: number
       c.stroke();
     }
     c.fillStyle = C.ink;
-    font(c, th * 0.2, 600);
+    font(c, Math.min(th * 0.16, tw * 0.09), 600);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(item.label, x + tw / 2, y + th / 2);
@@ -385,8 +379,7 @@ function drawSplash(c: CanvasRenderingContext2D, w: number, h: number, t: number
 }
 
 export function sameTarget(a: Target | null, b: Target | null): boolean {
-  if (!a || !b || a.kind !== b.kind) return false;
-  return a.kind === 'map' || (b.kind === 'page' && a.page === b.page);
+  return !!a && !!b && a.kind === b.kind;
 }
 
 /** What's under a point on the screen (canvas px), from the last frame drawn. */

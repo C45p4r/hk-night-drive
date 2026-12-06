@@ -10,7 +10,8 @@ import { chromium } from '@playwright/test';
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:4321';
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-await page.goto(`${base}/?view=drive&seed=1997&tier=high&golden=3`);
+// The code blockout keeps the pouch, strap and cards as separate meshes (the Blender cabin groups them under the visor).
+await page.goto(`${base}/?view=drive&seed=1997&tier=high&golden=3&cabin=blockout`);
 await page.waitForSelector('html[data-golden="ready"]', { timeout: 60_000 });
 const data = await page.evaluate(() => window.__drive.visorShapes());
 await browser.close();

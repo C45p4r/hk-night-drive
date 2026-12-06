@@ -9,20 +9,20 @@
  * - Lane changes across the lane 4 / through-lane line only start if they finish
  *   before it turns continuous at the gantry.
  *
- * Phases: passing the gantry in a page lane (1–4) commits the car to the slip road
- * (`exiting`): it takes over the pedals and brakes to a stop at the lay-by (`parked`),
- * where that lane's page opens. Closing the page sets off again (`rejoining`) under
- * autopilot, which merges back and returns to the through lane.
+ * Phases: passing the gantry in a slip-road lane commits the car to the slip road
+ * (`exiting`): it takes over the pedals and brakes to a stop at the lay-by (`parked`).
+ * Setting off again (Esc, D, the P switch) is `rejoining`, under autopilot, which
+ * merges back and returns to the through lane.
  *
  * Pulling over (P, the P switch, the hazard button) hands the car to autopilot, which
- * heads for the kerb lane instead and parks at the next lay-by with no page open.
- * The drive mode sets the pace (car.ts), and the car only sets off when it's on.
+ * heads for the kerb lane and parks at the next lay-by. The drive mode sets the pace
+ * (car.ts), and the car only sets off when it's on.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { frameAt, type Frame } from './road/centreline';
 import { canCrossToThrough, GANTRY_S, gantryAhead, LAYBY_S, lanePosition, LOOP, loopS } from './road/layout';
 import { car, pace, startCar } from './car';
-import { LANE_PAGES, type Gear, type PageId, type Phase } from './state';
+import type { Gear, Phase } from './state';
 import { tune } from './tunables';
 
 /** The driver's eye relative to the car's centre on the road: right-hand drive. */
@@ -51,8 +51,6 @@ export const drive = {
   phase: 'cruise' as Phase,
   /** Where the car will stop (absolute metres) while exiting or parked. */
   parkS: 0,
-  /** The page the car is parked for (set when parked). */
-  parkedPage: null as PageId | null,
   /** Frozen for golden frames: no time, no motion. */
   frozen: false,
   /** World → eye transform (eye space is the cabin's frame), recomputed each step. */
@@ -109,34 +107,9 @@ export function pullOver(): boolean {
   return true;
 }
 
-/** The next lay-by at or ahead of `s` (absolute metres). */
-function nextLayby(s: number): number {
-  const base = s - loopS(s);
-  return loopS(s) <= LAYBY_S + 0.5 ? base + LAYBY_S : base + LOOP + LAYBY_S;
-}
-
 /**
- * Park straight away at the next lay-by in `lane`: a page opened from the visor, by a
- * link or by its URL. Already parked there, it only changes lane.
- */
-export function parkAt(lane: number, page: PageId) {
-  drive.s = drive.phase === 'parked' ? drive.parkS : nextLayby(drive.s);
-  drive.parkS = drive.s;
-  drive.v = 0;
-  drive.from = lane;
-  drive.to = lane;
-  drive.t = 1;
-  drive.pedal = 0;
-  drive.autopilot = false;
-  drive.phase = 'parked';
-  drive.parkedPage = page;
-  drive.attitudeReady = false;
-  car.pullOver = false;
-}
-
-/**
- * The page was closed (or the car shifted to D): set off from the lay-by under
- * autopilot. If the car is off it starts first, and sets off once it's ready.
+ * Set off from the lay-by under autopilot (Esc, D, the P switch). If the car is off it
+ * starts first, and sets off once it's ready.
  */
 export function rejoin() {
   if (drive.phase !== 'parked') return;
@@ -148,7 +121,6 @@ export function rejoin() {
   }
   car.pendingRejoin = false;
   drive.phase = 'rejoining';
-  drive.parkedPage = null;
   drive.autopilot = true;
   drive.lastInput = -Infinity;
   drive.lastLaneChange = drive.time;
@@ -222,7 +194,6 @@ export function step(dt: number) {
     const lane = Math.min(4, Math.max(1, Math.round(drive.to))) as 1 | 2 | 3 | 4;
     drive.from = drive.to = lane;
     drive.t = 1;
-    drive.parkedPage = car.pullOver ? null : LANE_PAGES[lane];
   }
 
   drive.accel += ((drive.v - v0) / dt - drive.accel) * (1 - Math.exp(-dt / 0.35));
@@ -302,7 +273,6 @@ export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
   drive.pedal = 0;
   drive.accel = 0;
   drive.phase = 'cruise';
-  drive.parkedPage = null;
   drive.autopilot = true;
   drive.lastInput = -Infinity;
   drive.lastLaneChange = drive.time;
@@ -311,7 +281,7 @@ export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
   car.pendingRejoin = false;
 }
 
-export type DrivePreset = { s: number; kmh: number; from: number; to: number; t: number; parked?: PageId; pulledOver?: boolean };
+export type DrivePreset = { s: number; kmh: number; from: number; to: number; t: number; pulledOver?: boolean };
 
 /** Put the car somewhere exactly, for golden frames. */
 export function placeCar(p: DrivePreset) {
@@ -321,10 +291,9 @@ export function placeCar(p: DrivePreset) {
   drive.to = p.to;
   drive.t = p.from === p.to ? 1 : p.t;
   drive.duration = tune.drive.laneChangeS * Math.max(0.5, Math.abs(p.to - p.from));
-  const parked = !!(p.parked || p.pulledOver);
+  const parked = !!p.pulledOver;
   drive.phase = parked ? 'parked' : 'cruise';
   drive.parkS = parked ? p.s : 0;
-  drive.parkedPage = p.parked ?? null;
   drive.attitudeReady = false;
   drive.frozen = true;
   car.pullOver = !!p.pulledOver;

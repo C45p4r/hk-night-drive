@@ -235,7 +235,7 @@ export default function Intro() {
     () => ({
       found: false,
       door: [] as Object3D[],
-      /** The cabin (model, cluster, visor papers): drawn only while the eye is in the car. */
+      /** The cabin (model, cluster, visor card): drawn only while the eye is in the car. */
       cabin: null as Object3D | null,
       mirror: null as Object3D | null,
       mirrorBase: null as null | { position: Vector3; quaternion: Quaternion; pivot: Vector3 },

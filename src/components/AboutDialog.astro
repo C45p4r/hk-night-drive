@@ -1,0 +1,285 @@
+---
+// About this drive, on the head-up display: what this is, the controls and the credits.
+// The one piece of HTML content. It's a real <dialog>, closed until the visor card (or
+// the centre screen) opens it as a modal: focus stays inside, and Esc or Close returns
+// to the road. Without JavaScript the visor card's #about link shows it all the same.
+//
+// Placement follows the driver camera (--cx, --cy, --f): centred on the driver's line
+// of sight, its top just under the visor.
+import playlist from '../data/playlist.json';
+---
+<dialog id="about" class="panel" aria-labelledby="about-title" data-about>
+  <div class="panel__bar">
+    <h2 id="about-title" class="panel__title" tabindex="-1">About this drive</h2>
+    <a class="panel__close" href="#" data-about-close>Close <kbd aria-hidden="true">Esc</kbd></a>
+  </div>
+  <div class="panel__body">
+    <p>
+      An endless night drive along Hong Kong’s Island Eastern Corridor, westbound, just after rain. The car drives
+      itself; take the wheel whenever you like.
+    </p>
+    <p>
+      The car is a white 2017 Lexus CT200h F Sport, right-hand drive, black and red inside: the maker’s own. The
+      head-up display you’re reading is the one thing it never had.
+    </p>
+
+    <h3>Controls</h3>
+    <dl class="keys">
+      <div><dt><kbd>W</kbd> <kbd>↑</kbd></dt><dd>Speed up</dd></div>
+      <div><dt><kbd>S</kbd> <kbd>↓</kbd></dt><dd>Slow down</dd></div>
+      <div><dt><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Change lane</dd></div>
+      <div><dt><kbd>P</kbd> <kbd>Space</kbd></dt><dd>Pull over at the next lay-by</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Hazard lights, then pull over</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Hand back to autopilot, or drive on from the lay-by</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Sound on or off</dd></div>
+    </dl>
+    <p>
+      Most of the cabin works with the pointer too: the buttons, stalks, dials, the centre screen and the phone. Fifteen
+      seconds after your last key, the car drives itself again.
+    </p>
+
+    <h3>Credits</h3>
+    <p>
+      Made by c45p4r. The car, the road and the city are modelled and drawn from scratch, the road signs follow the Hong
+      Kong Transport Department’s standards, and the engine and road sounds are synthesised in your browser. The type is
+      Inter, JetBrains Mono and Noto Sans TC, all under the SIL Open Font License.
+    </p>
+    <p>The music on the phone is by HoliznaCC0, dedicated to the public domain (CC0 1.0), from the Free Music Archive:</p>
+    <ul>
+      {
+        playlist.tracks.map((t) => (
+          <li>
+            <a href={t.source}>{t.title}</a>, from <i>{t.album}</i>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</dialog>
+
+<script>
+  import { $about } from '../drive/state';
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[data-about]');
+  /** What had focus before the dialog opened (the visor card, usually), to return to. */
+  let opener: HTMLElement | null = null;
+
+  function open() {
+    if (!dialog || dialog.open) return;
+    const active = document.activeElement;
+    opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    dialog.showModal();
+    // The title takes focus so screen readers start there. Again on the next frame: a #about
+    // link followed on load moves focus to the dialog itself after this runs.
+    const title = dialog.querySelector<HTMLElement>('#about-title');
+    title?.focus();
+    requestAnimationFrame(() => document.activeElement === dialog && title?.focus());
+    $about.set(true);
+  }
+
+  function shut() {
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    if (location.hash === '#about') history.replaceState(history.state, '', location.pathname + location.search);
+    $about.set(false);
+    (opener ?? document.querySelector<HTMLElement>('[data-about-open]'))?.focus({ preventScroll: true });
+    opener = null;
+  }
+
+  if (dialog) {
+    // Opened from anywhere in the HTML (the visor card) or by the scene (the centre screen sets $about).
+    document.addEventListener('click', (e) => {
+      const trigger = (e.target as HTMLElement | null)?.closest?.('[data-about-open]');
+      if (!trigger) return;
+      e.preventDefault();
+      open();
+    });
+    $about.listen((on) => (on ? open() : dialog.open && shut()));
+    dialog.querySelector('[data-about-close]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      shut();
+    });
+    dialog.addEventListener('close', () => $about.get() && shut());
+    // A shared link to #about, or the no-JavaScript link followed before the script ran.
+    if (location.hash === '#about') open();
+  }
+</script>
+
+<style>
+  .panel {
+    --glass: rgba(5, 11, 26, 0.86);
+    --line: rgba(159, 214, 255, 0.28);
+    --text: #cbe0f2;
+    --bright: #e2f3ff;
+    --muted: #9cb9d3;
+
+    position: fixed;
+    inset: auto;
+    left: calc(var(--cx) + 0.035 * var(--f));
+    top: max(16px, calc(var(--cy) - 0.43 * var(--f)));
+    transform: translateX(-50%);
+    width: min(44rem, calc(100vw - 32px));
+    max-height: calc(100vh - max(16px, calc(var(--cy) - 0.43 * var(--f))) - 24px);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    /* Projected light, not a card: a faint glow instead of a drop shadow. */
+    box-shadow:
+      0 0 0 1px rgba(34, 184, 255, 0.05),
+      0 0 48px rgba(34, 184, 255, 0.07);
+    backdrop-filter: blur(8px) saturate(115%);
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+    overflow: hidden;
+  }
+  .panel:not([open]) {
+    display: none;
+  }
+  /* Focus moves inside at once; the dialog itself needs no ring. */
+  .panel:focus,
+  .panel:focus-visible {
+    outline: none;
+  }
+  /* Without JavaScript the visor card's #about link shows it in place. */
+  .panel:target {
+    display: flex;
+  }
+  .panel[open] {
+    animation: panel-in 220ms ease-out;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  .panel::backdrop {
+    background: rgba(3, 5, 14, 0.3);
+  }
+
+  .panel__bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem 0.75rem 1.5rem;
+  }
+  .panel__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0;
+    flex: 1;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--bright);
+    text-shadow: 0 0 14px rgba(34, 184, 255, 0.3);
+  }
+  /* Focused only by script when the panel opens (so screen readers start at the title);
+     it isn't in the tab order, so it needs no focus ring. */
+  .panel__title:focus,
+  .panel__title:focus-visible {
+    outline: none;
+  }
+  .panel__close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.5em 0.35em 0.8em;
+    border-radius: 6px;
+    color: var(--hud-soft);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .panel__close:hover {
+    background: rgba(159, 214, 255, 0.08);
+    color: var(--bright);
+  }
+
+  .panel__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 1.5rem 1.5rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .panel__body > * {
+    max-width: 64ch;
+  }
+  .panel__body h3 {
+    margin: 1.4em 0 0.4em;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--bright);
+  }
+  .panel__body p {
+    margin: 0 0 0.9em;
+  }
+  .panel__body a {
+    color: #8fd3ff;
+    text-underline-offset: 3px;
+  }
+  .panel__body a:hover {
+    color: var(--bright);
+  }
+  .panel__body ul {
+    margin: 0 0 1em;
+    padding-left: 1.2em;
+  }
+
+  /* The controls: keys on the left, what they do on the right. */
+  .keys {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35em 1.25em;
+    margin: 0 0 1em;
+  }
+  .keys div {
+    display: contents;
+  }
+  .keys dt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+  }
+  .keys dd {
+    margin: 0;
+  }
+  .keys kbd,
+  .panel__close kbd {
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.75rem;
+    padding: 0.05em 0.45em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--bright);
+  }
+
+  /* Phones: the panel takes the whole screen. */
+  @media (max-width: 767px) {
+    .panel {
+      left: 0;
+      top: 0;
+      transform: none;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      border: 0;
+      border-radius: 0;
+    }
+    .panel__close kbd {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel[open] {
+      animation: none;
+    }
+  }
+</style>

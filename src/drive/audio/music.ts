@@ -10,7 +10,7 @@
  *   element → music gain (volume × mute × fade × duck) → master → speakers
  */
 import { car, START_UP } from '../car';
-import { $page, $sound } from '../state';
+import { $about, $sound } from '../state';
 import { artworkUrl } from './artwork';
 import { currentTrack, previousTrack, stepTrack } from './playlist';
 
@@ -119,7 +119,7 @@ export class Music {
       if (this.fade === 0 && !el.paused) el.pause();
     }
 
-    const duck = $page.get() === 'home' ? 1 : DUCK;
+    const duck = $about.get() ? DUCK : 1;
     const target = (a.muted ? 0 : volumeGain(a.volume)) * this.fade * this.fade * duck;
     if (Math.abs(target - this.lastGain) > 0.002) {
       this.gain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.05);

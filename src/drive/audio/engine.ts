@@ -25,7 +25,7 @@ import { car, flasherOn, rainScale } from '../car';
 import { rain, STROKE } from '../look/rain';
 import { rng } from '../rng';
 import { drive, laneChangeState } from '../sim';
-import { $page } from '../state';
+import { $about } from '../state';
 import { ambience } from './unlock';
 
 /** Metres between the viaduct's expansion joints, and the CT200h's wheelbase. */
@@ -179,7 +179,7 @@ export class CarSound {
     const v = Math.min(1.4, kmh / 100);
     const rainy = rainScale() * ambience.rain;
     const wet = 0.6 + 0.4 * Math.min(1.5, rainy);
-    const duck = $page.get() === 'home' ? 1 : 0.55;
+    const duck = $about.get() ? 0.55 : 1;
     // About 8 dB under the music at its default volume, cruising at 70.
     this.set(this.out.gain, audible ? 0.63 * duck : 0, 0.15);
 

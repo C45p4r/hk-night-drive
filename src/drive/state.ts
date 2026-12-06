@@ -1,35 +1,20 @@
 /**
- * State shared between the Astro pages (HTML, visor, HUD) and the 3D island.
- * Both import this module, so they share one instance in the client bundle.
+ * State shared between the page's HTML (visor, About this drive dialog, view toggle)
+ * and the 3D island. Both import this module, so they share one instance in the client bundle.
  *
  * The scene keeps its per-frame simulation in plain objects and publishes a
  * snapshot here a few times a second; nothing here should be written every frame.
  */
 import { atom, map } from 'nanostores';
 
-export type PageId = 'home' | 'work' | 'notes' | 'cv' | 'about' | 'contact';
-export const PAGE_PATHS: Record<PageId, string> = {
-  home: '/',
-  work: '/work',
-  notes: '/notes',
-  cv: '/cv',
-  about: '/about',
-  contact: '/contact',
-};
+/** The About this drive dialog is open on the HUD (the music ducks under it). */
+export const $about = atom(false);
 
-export function pageFromPath(pathname: string): PageId {
-  const first = pathname.replace(/\/+$/, '').split('/')[1] ?? '';
-  return (Object.keys(PAGE_PATHS) as PageId[]).find((p) => p !== 'home' && p === first) ?? 'home';
-}
-
-/** The page the visitor is on. Set from the URL on every page load. */
-export const $page = atom<PageId>(typeof location === 'undefined' ? 'home' : pageFromPath(location.pathname));
-
-/** The visor paper under the pointer or keyboard focus; its 3D paper slides out a little. */
-export const $visorHover = atom<PageId | null>(null);
+/** The visor card under the pointer or keyboard focus; its 3D card slides out a little. */
+export const $visorHover = atom<string | null>(null);
 
 // ---------------------------------------------------------------------------
-// View: the 3D drive, or Simple view (Lite: the still poster and plain pages).
+// View: the 3D drive, or Simple view (Lite: the still poster, with the visor card).
 
 export type View = 'drive' | 'simple';
 export type ViewReason = '' | 'chosen' | 'reduced-motion' | 'phone' | 'no-webgl';
@@ -81,9 +66,6 @@ if (root) {
   $view.listen(applyViewAttributes);
   $viewReason.listen(applyViewAttributes);
   $driveLive.listen(applyViewAttributes);
-  // The client router replaces <html>'s attributes with the new page's; put ours back.
-  document.addEventListener('astro:after-swap', applyViewAttributes);
-  document.addEventListener('astro:page-load', () => $page.set(pageFromPath(location.pathname)));
 }
 
 // ---------------------------------------------------------------------------
@@ -92,21 +74,9 @@ if (root) {
 export type Gear = 'P' | 'R' | 'N' | 'D' | 'B';
 export type DriveMode = 'ECO' | 'NORMAL' | 'SPORT';
 export type Phase = 'cruise' | 'exiting' | 'parked' | 'rejoining';
-/** Lanes are numbered left to right: 1–4 lead to pages, 5 is the through lane. */
+/** Lanes are numbered left to right: 1–4 follow the slip road, 5 is the through lane. */
 export type Lane = 1 | 2 | 3 | 4 | 5;
 export const THROUGH_LANE: Lane = 5;
-export const LANE_PAGES: Record<Exclude<Lane, 5>, PageId> = { 1: 'work', 2: 'notes', 3: 'cv', 4: 'about' };
-/**
- * The lane the car parks in for each page. Contact has no lane (it's only in the
- * visor), so it parks in lane 1, at the kerb, as you would to pull over in HK.
- */
-export const PAGE_LANES: Record<Exclude<PageId, 'home'>, Exclude<Lane, 5>> = {
-  work: 1,
-  notes: 2,
-  cv: 3,
-  about: 4,
-  contact: 1,
-};
 
 export const $drive = map({
   speedKmh: 0,

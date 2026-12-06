@@ -101,9 +101,9 @@ export const mat = {
 };
 
 /**
- * The visor papers' glint as the car joins the Corridor after the intro (brief: the visor
- * papers glint once to show where the pages are): a band of light sweeping across them,
- * at this x in eye space (far off to the side when idle).
+ * The visor card's glint as the car joins the Corridor after the intro (brief: the card
+ * glints once to show where the controls and credits are): a band of light sweeping
+ * across the paper in the visor, at this x in eye space (far off to the side when idle).
  */
 export const paperGlint = uniform(9);
 {

@@ -4,16 +4,15 @@
  * the Remote Touch), or on the scroll wheel (the audio knobs); `label` is the hover
  * tooltip.
  *
- * The car's jobs on the site: the hazard pulls over, the P switch parks, D sets off,
+ * The car's jobs in the drive: the hazard pulls over, the P switch parks, D sets off,
  * POWER turns the car off and on (only while parked), the drive-mode dial sets the
  * pace and the cluster colour, temperature sets the rain and the fan the wipers, and
- * eject opens the CV.
+ * the centre screen pulls over or opens About this drive.
  */
-import { navigate } from 'astro:transitions/client';
 import { type Airflow, AIRFLOWS, car, notify, startCar, STATIONS, stopCar, TEMP_MAX, TEMP_MIN, VOLUME_MAX } from '../car';
 import { introHooks } from '../intro/state';
 import { changeLane, drive, pullOver, rejoin, touch } from '../sim';
-import { $page, type DriveMode, PAGE_PATHS } from '../state';
+import { $about, type DriveMode } from '../state';
 import { soundOn } from '../audio/unlock';
 import { previousTrack, stepTrack } from '../audio/playlist';
 import { nav, type Target } from './navScreen';
@@ -47,22 +46,18 @@ export const screenHooks = {
 const on = () => car.power === 'on';
 const parked = () => drive.phase === 'parked';
 
-/** Opens a page: the car parks at its lay-by (Driving.tsx follows the page). */
+/** Acts on a centre-screen target: pull over at the next lay-by, open About this drive, or back to the map. */
 function open(target: Target | null) {
   if (!target) return;
-  if (target.kind === 'map') {
-    nav.menu = false;
-    return;
-  }
   nav.menu = false;
-  if ($page.get() !== target.page) navigate(PAGE_PATHS[target.page]);
+  if (target.kind === 'layby') {
+    if (on() && !parked()) pullOver();
+  } else if (target.kind === 'about') $about.set(true);
 }
 
-/** Sets off from the lay-by: closes the page if one is open (going home sets off), else rejoins. */
+/** Sets off from the lay-by. */
 function setOff() {
-  if (!parked()) return;
-  if ($page.get() !== 'home') navigate(PAGE_PATHS.home);
-  else rejoin();
+  if (parked()) rejoin();
 }
 
 function mode(m: DriveMode) {
@@ -276,9 +271,9 @@ export const CONTROLS: Record<string, Control> = {
   },
   'audio-knob-tune': { label: 'Tune (scroll)', wheel: (step) => track(step), press: () => track(1) },
   'audio-eject': {
-    label: 'Eject: open the CV',
+    label: 'Eject',
     press: () => {
-      if ($page.get() !== 'cv') navigate(PAGE_PATHS.cv);
+      if (on()) notify('NO DISC');
     },
   },
   'audio-radio': {

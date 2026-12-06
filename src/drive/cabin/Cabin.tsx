@@ -1,7 +1,7 @@
 /**
  * The whole cabin, in eye space: the Blender model (CabinModel) for everything
  * static, plus the live parts that stay code-built, the cluster screen and the
- * visor papers. `?cabin=blockout` shows the code blockout instead, for comparing
+ * visor card. `?cabin=blockout` shows the code blockout instead, for comparing
  * against the trace; the blockout also stands in if the model fails to load.
  */
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';

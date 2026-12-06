@@ -3,13 +3,10 @@
  * cluster and HUD, and the eye's road feel (micro-vibration, expansion-joint thumps
  * and a small head-turn into lane changes).
  *
- * It also ties the drive to the pages: parking at the lay-by opens that lane's page,
- * opening a page any other way (visor, link, URL, back button) parks the car there at
- * once, and returning home sets off again. P or Space pulls over at the next lay-by
- * with no page; Esc sets off from there.
+ * P or Space pulls over at the next lay-by; Esc sets off from there (or, driving,
+ * hands the car back to autopilot).
  */
 import { useFrame } from '@react-three/fiber';
-import { navigate } from 'astro:transitions/client';
 import { useEffect } from 'react';
 import { MathUtils } from 'three/webgpu';
 import { cameraMotion } from './camera/DriverCamera';
@@ -17,8 +14,8 @@ import { $intro, introActive, introOwnsDrive } from './intro/state';
 import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
 import { car, START_UP } from './car';
-import { changeLane, cruise, drive, laneChangeState, parkAt, pullOver, readout, rejoin, step, touch } from './sim';
-import { $drive, $page, $view, PAGE_LANES, PAGE_PATHS, type PageId } from './state';
+import { changeLane, cruise, drive, laneChangeState, pullOver, readout, rejoin, step, touch } from './sim';
+import { $drive, $view } from './state';
 import { tune } from './tunables';
 
 const LEFT = new Set(['a', 'A', 'ArrowLeft']);
@@ -30,7 +27,7 @@ const PARK = new Set(['p', 'P', ' ']);
 function ignored(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
   if ($view.get() !== 'drive' || introOwnsDrive()) return true;
-  // Links and buttons (the visor papers, the view toggle) don't use these keys, so the
+  // Links and buttons (the visor card, the view toggle) don't use these keys, so the
   // car still answers while one has focus; text fields keep them.
   const t = e.target as HTMLElement | null;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return true;
@@ -63,7 +60,7 @@ function useKeyboard() {
         if (drive.phase === 'cruise' || drive.phase === 'rejoining') {
           drive.autopilot = true;
           car.pullOver = false;
-        } else if (drive.phase === 'parked' && !drive.parkedPage) rejoin();
+        } else if (drive.phase === 'parked') rejoin();
       }
     };
     const up = (e: KeyboardEvent) => {
@@ -113,14 +110,13 @@ function jointThump(s: number, amplitude: number): number {
 // The car park intro: the car waits in its bay, parked and switched off.
 if (introActive()) {
   drive.phase = 'parked';
-  drive.parkedPage = null;
   drive.parkS = drive.s;
   drive.v = 0;
 }
 
 /**
- * The intro ended early (Skip intro, a page opened, Simple view): put the car on the road,
- * cruising, or parked at the page. Played through, it has already joined the Corridor.
+ * The intro ended early (Skip intro, Simple view): put the car on the road, cruising.
+ * Played through, it has already joined the Corridor.
  */
 function useIntroEnd() {
   useEffect(() => {
@@ -129,36 +125,15 @@ function useIntroEnd() {
       const was = last;
       last = now;
       if (now !== 'off' || was === 'off' || was === 'join') return;
-      const page = $page.get();
-      if (page === 'home') cruise(drive.s);
-      else {
-        // Parked in the car park isn't parked on the road: pull in at the next lay-by.
-        drive.phase = 'cruise';
-        parkAt(PAGE_LANES[page], page);
-      }
+      cruise(drive.s);
     });
   }, []);
 }
 
-/** Keep the car and the page in step whenever the page changes. */
-function usePages() {
-  useEffect(() => {
-    const follow = (page: PageId) => {
-      if (drive.frozen || introOwnsDrive()) return;
-      if (page === 'home') rejoin();
-      else if (!(drive.phase === 'parked' && drive.parkedPage === page)) parkAt(PAGE_LANES[page], page);
-    };
-    follow($page.get());
-    return $page.listen(follow);
-  }, []);
-}
-
 let published = '';
-let parkedFor: PageId | null = null;
 
 export function Driving() {
   useKeyboard();
-  usePages();
   useIntroEnd();
 
   useFrame((_, dt) => {
@@ -185,13 +160,6 @@ export function Driving() {
       cameraMotion.roll = (m.vibrationMm / 1000) * 0.5 * speed * vibrationRoll(tt * 17);
       const lc = laneChangeState();
       cameraMotion.yaw = -lc.dir * MathUtils.degToRad(m.laneLookDeg) * Math.sin(Math.PI * lc.progress);
-    }
-
-    // Parked at the lay-by by driving there: open that lane's page.
-    const page = drive.phase === 'parked' ? drive.parkedPage : null;
-    if (page !== parkedFor) {
-      parkedFor = page;
-      if (page && !drive.frozen && $page.get() !== page) navigate(PAGE_PATHS[page]);
     }
 
     const r = readout();

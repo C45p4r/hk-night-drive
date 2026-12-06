@@ -21,7 +21,7 @@
  */
 import { atom } from 'nanostores';
 import { car } from '../car';
-import { $page, $view } from '../state';
+import { $view } from '../state';
 
 export type IntroStep = 'off' | 'title' | 'walk' | 'sit' | 'mirror' | 'start' | 'gear' | 'out' | 'shot' | 'join';
 
@@ -121,9 +121,6 @@ if (root) {
     else root.dataset.intro = s;
   };
   $intro.listen(mirror);
-  // The client router replaces <html>'s attributes with the new page's; put ours back.
-  document.addEventListener('astro:after-swap', mirror);
-  // Opening a page or switching to Simple view ends it.
-  $page.listen((page) => page !== 'home' && skipIntro());
+  // Switching to Simple view ends it.
   $view.listen((view) => view !== 'drive' && skipIntro());
 }
