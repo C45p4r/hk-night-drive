@@ -99,7 +99,6 @@ test('hazard pulls over and parks; POWER turns the car off and back on; D sets o
   await click(page, 'hazard-button');
   expect((await car(page)).hazard).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__drive!.sim.phase), { timeout: 45_000 }).toBe('parked');
-  await expect(page).toHaveURL(/\/\?/); // pulled over, no page opened
   await click(page, 'hazard-button');
 
   await click(page, 'power-button');
@@ -113,21 +112,20 @@ test('hazard pulls over and parks; POWER turns the car off and back on; D sets o
   expect(errors).toEqual([]);
 });
 
-test('the Remote Touch picks a destination from the menu', async ({ page }) => {
+test('the Remote Touch picks Pull over from the menu', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(DRIVE);
   await cockpitLive(page);
 
   await click(page, 'remote-menu');
-  // The menu's first tile is Work, top left: drag the cursor there, then press.
+  // The menu's tiles sit in a row, Pull over on the left: drag the cursor left onto it, then press.
   const [x, y] = await whereIs(page, 'remote-touch');
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x - 120, y - 60, { steps: 12 });
+  await page.mouse.move(x - 120, y, { steps: 12 });
   await page.mouse.up();
   await page.mouse.click(x, y);
-  await expect(page).toHaveURL(/\/work$/);
-  await expect(page.getByRole('dialog', { name: /Work/ })).toBeVisible();
-  expect(await page.evaluate(() => window.__drive!.sim.phase)).toBe('parked');
+  await expect.poll(() => page.evaluate(() => window.__drive!.car.pullOver)).toBe(true);
+  expect(await page.evaluate(() => window.__drive!.sim.autopilot)).toBe(true);
   expect(errors).toEqual([]);
 });

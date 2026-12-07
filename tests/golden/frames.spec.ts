@@ -8,9 +8,10 @@
  *   overlay of the press photo is saved to test-results/overlay/ (never committed).
  *
  * Frames: 1 (the car park intro's approach, before the first click), 2 (start-up, 1.2 s
- * after START, pulled over at the lay-by), 3 (gantry 150 m
- * ahead), 3b (40 m), 4 (halfway through a lane change into Work), 5 (parked at the
- * lay-by, Work open on the HUD as a modal dialog). The clock reads 1:30 in all of them.
+ * after START, pulled over at the lay-by), 3 (lane 2, gantry 150 m ahead), 3b (40 m),
+ * 4 (halfway through a lane change on the mainline, lane 2 to 3), 5 (pulled over at
+ * the lay-by, About this drive open on the HUD as a modal dialog). The clock reads
+ * 1:30 in all of them.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -18,8 +19,8 @@ import { expect, test, type Page } from '@playwright/test';
 const SEED = 1997;
 const TIERS = ['high', 'medium'] as const;
 const FRAMES = ['1', '2', '3', '3b', '4', '5'] as const;
-/** Frame 5 is the Work page itself; the others are the home page. */
-const PATHS: Record<string, string> = { '5': '/work' };
+/** Frame 5 opens About this drive from the address, as the visor card's link does. */
+const HASH: Record<string, string> = { '5': '#about' };
 const PHOTO = { width: 1344, cx: 672, cy: 448, lensShiftY: 0.0622 };
 const REF = 'public/_ref/T_12831.jpg';
 
@@ -43,7 +44,7 @@ async function openFrame(page: Page, frame: string, tier: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${PATHS[frame] ?? '/'}?view=drive&seed=${SEED}&tier=${tier}&golden=${frame}`);
+  await page.goto(`/?view=drive&seed=${SEED}&tier=${tier}&golden=${frame}${HASH[frame] ?? ''}`);
   await page.waitForSelector('html[data-golden="ready"]', { state: 'attached', timeout: 45_000 });
   return errors;
 }
@@ -68,10 +69,11 @@ for (const tier of TIERS) {
       if (frame === '5') {
         expect(snapshot.phase).toBe('parked');
         expect(snapshot.gear).toBe('P');
-        const dialog = page.getByRole('dialog', { name: /Work/ });
+        expect(snapshot.lane).toBe(1);
+        const dialog = page.getByRole('dialog', { name: 'About this drive' });
         await expect(dialog).toBeVisible();
         expect(await dialog.evaluate((d) => d.matches(':modal'))).toBe(true);
-        await expect(page.locator('#panel-title')).toBeFocused();
+        await expect(page.locator('#about-title')).toBeFocused();
       }
 
       await expect(page).toHaveScreenshot(`frame-${frame}-${tier}.png`);
