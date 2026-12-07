@@ -1,0 +1,4 @@
+/learning-hub https://learning-hub.c45p4r.dev/ 301
+/learning-hub/* https://learning-hub.c45p4r.dev/:splat 301
+/trip-ahead https://trip-ahead.c45p4r.dev/ 301
+/trip-ahead/* https://trip-ahead.c45p4r.dev/:splat 301
