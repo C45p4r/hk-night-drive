@@ -35,7 +35,7 @@ Read these first, in order:
 1. **No human is ever created or shown.** That means no driver body, hands, arms or legs, and no reflection of one. It also means no pedestrians, no people in other vehicles (use tinted glass), and no silhouettes in windows or posters. The point of view has no body. This holds for every asset, texture and generated image.
 2. **The car is exact.** It's a Lexus CT200h F Sport, late-2017 facelift, white exterior, Black/Red interior, right-hand drive. Every vent, stalk, physical button, the steering wheel and the whole instrument cluster are present and in their real places. The phone sits on a clip mount on the right vent, right of the wheel.
 3. **The camera is the driver's eye, matched to Lexus press photo T_12831.** The specification is in the skill. The cabin has real 3D depth with no flat panel cut-outs, and lines converge as a real lens sees them.
-4. **The road is the Island Eastern Corridor, westbound, at night, just after rain.** The Central skyline is ahead, with Victoria Harbour and the Kowloon shore on the right and North Point and Quarry Bay on the left. Traffic keeps left. The road climbs, dips and bends gently. Its layout is the real one: the real mainline lane count, and exits that peel off as scenery. Autopilot never takes an exit.
+4. **The road is the Island Eastern Corridor, westbound, at night, just after rain.** The Central skyline is ahead, with Victoria Harbour and the Kowloon shore on the right and North Point and Quarry Bay on the left. Traffic keeps left. The road climbs, dips and bends gently. Its layout is the real one: four lanes, lane 1 being the exit lane that peels off as scenery, and the real exits (5, 6, 6B) with their destinations. Autopilot keeps to lane 2 and never takes an exit.
 5. **Hong Kong Transport Department standards only** for signs and markings, with real destinations on them. Nothing is invented (rules are in the skill).
 6. **No site chrome:**
    - No header or footer.
@@ -53,6 +53,7 @@ Read these first, in order:
 - **Standalone project (2026-12-04):** the portfolio framing is gone. That covers the pages, page lanes, parking to open a page, the visor links, CV eject, the nav screen's page destinations, music ducking under pages and the AI co-pilot over case studies. Everything else in the brief stands.
 - **POWER button:** it's on the dash at the right end of the centre vents, just left of the cluster hood. Photo T_12831 shows it clearly, so the brief's "exact spot to confirm" is settled.
 - **Remote Touch:** it's a mouse-like joystick controller at the front of the armrest, not a touchpad.
+- **One page, no router (M4):** the drive is a single page plus the 404 page, so Astro's ClientRouter and `transition:persist` are gone (the router also hijacked the `#about` link). About this drive is a `<dialog>` on that page.
 - **Cluster:** one large central speedometer between two small screens (hybrid system indicator or tachometer on the left, information display, gear and fuel on the right).
 - **Camera:** it's lower than a typical seated eye, to match the press photo, so little road surface shows above the dash. The `eyeLift` tunable exists so Caspar can trade some of that likeness for more road.
 
@@ -78,7 +79,7 @@ Build on `develop` in small commits and push them; each push gives a preview URL
    - Real IEC layout: the mainline with the real lane count from references, and gantry and advance signs with real destinations. Exits peel off as scenery, and P or Space pulls over at a lay-by.
    - The visor gets its props and the About this drive card. Lite mode is the poster plus that card.
    - Base-path safe URLs throughout.
-   - Redefine golden frames 4 (mid lane change) and 5 (pulled over at a lay-by).
+   - Redefine golden frames 4 (mid lane change on the mainline) and 5 (pulled over in the lay-by, About this drive open).
 2. **The city loop.**
    - City kit along the whole loop, not just the frame 3b view: a pool of IEC building types re-dressed from the seed.
    - Harbour and Kowloon shore with real parallax.

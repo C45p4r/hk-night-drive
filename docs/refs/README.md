@@ -43,7 +43,16 @@ For the look and the road furniture. Don't download or commit them; anything use
 | [Citybus 788 views](https://commons.wikimedia.org/wiki/Category:Citybus_Route_788_-_Views_from_Island_Eastern_Corridor) | From a bus on the deck, July 2020, by day: barrier and lamp-post spacing, signs |
 | [North Point, Java Road, evening](https://commons.wikimedia.org/wiki/File:HK_North_Point_%E6%B8%A3%E8%8F%AF%E9%81%93_222_Java_Road_%E6%B5%B7%E9%97%9C%E7%B8%BD%E9%83%A8%E5%A4%A7%E6%A8%93_Customs_HQ_Building_n_Street_lamps_Road_bridge_Sept-2011_evening.jpg) | The viaduct and its street lamps from below, September 2011 |
 | [Highways Department photo album](https://www.hyd.gov.hk/40A/OnlinePhotoAlbum/20/) | Highways Department archive photos of the corridor |
-| [Wikipedia: Island Eastern Corridor](https://en.wikipedia.org/wiki/Island_Eastern_Corridor) | Route, history and layout |
+| [Wikipedia: Island Eastern Corridor](https://en.wikipedia.org/wiki/Island_Eastern_Corridor) | Route, history and layout; the exit table (westbound exits 5, 6, 6B and their destinations) |
+| [Wikipedia: 東區走廊](https://zh.wikipedia.org/wiki/%E6%9D%B1%E5%8D%80%E8%B5%B0%E5%BB%8A) | Lane count (4 lanes each way, Causeway Bay to Taikoo Shing; 3 to Shau Kei Wan; 2 to Chai Wan), 70 km/h, and the exit table's Chinese names: 九龍（東）, 東區海底隧道, 北角, 銅鑼灣, 跑馬地, 灣仔, 九龍（中） |
+
+### The layout the drive uses (M4)
+
+From the two exit tables, read as raw wikitext on 2026-12-07 (`src/drive/road/exits.ts`, `layout.ts`):
+
+- Four lanes westbound. Lane 1 (left) is the exit lane; it peels off as the slip road after the gantry and comes back as the next loop's lane 1. Lanes 2–4 are the mainline, Route 4, which carries on to Central by the Central–Wan Chai Bypass.
+- One exit per loop, in turn: **5** Kowloon (East) 九龍（東） / Eastern Harbour Crossing 東區海底隧道 (Route 2); **6** North Point 北角; **6B** Causeway Bay 銅鑼灣 / Wan Chai 灣仔. The 6B row also lists Happy Valley and Kowloon (Central); a lane panel has room for two.
+- Still open: the real number of lanes each exit takes (the drive uses one), which side the bypass link leaves from, and whether a real gantry at each exit signs the mainline as "Central 中環". There's no expressway lay-by drawing in Vol. 3, so the lay-by's size is a judgement.
 
 ## Transport Department: *Transport Planning & Design Manual*, Vol. 3
 
@@ -55,10 +64,12 @@ What the drive uses, and where (the values are in `src/drive/road/layout.ts`, `M
 | --- | --- | --- |
 | Lane lines | RM 1102: 2 m mark, 7 m gap, 100 mm (70 km/h or more) | Table 5.4.2.1 |
 | Edge lines | RM 1109: continuous, 100 mm, on the marginal strip | Table 5.4.2.7, 5.4.2.30 |
-| Line between the page lanes and the through lane, approaching the gantry | RM 1143: 300 mm, 1 m mark, 1 m gap | 5.4.2.23, Diagrams 5.4.2.4(A), (B) |
+| Line between the exit lane and the mainline, approaching the gantry | RM 1143: 300 mm, 1 m mark, 1 m gap | 5.4.2.23, Diagrams 5.4.2.4(A), (B) |
 | The same line from the gantry to the split (no lane changes) | RM 1001 double white lines: two continuous 150 mm lines, 100 mm apart | 5.3.2.1–2, 3.4.2.26 |
 | Gore at the split and the rejoin | RM 1036 / 1035 prohibitory chevrons: 90°, pointing toward oncoming traffic, 2–3 m pitch, no gap to the outline | 5.3.2.41–42, 5.5.3.10, Diagrams 5.5.3.7, 5.6.4.3 |
 | After the rejoin | RM 1105 warning line: 6 m mark, 3 m gap, at least 7 marks | Table 5.4.2.3, 5.6.4.10 |
+| Lay-by mouth | RM 1107: 1 m mark, 1 m gap, 100 mm (100 mm kept on expressways); green studs across it | 5.4.2.20–23, Table 5.4.2.6, 5.5.2.4 |
+| Lay-by outer edge | RM 1109 edge line, continuous, 100 mm | Table 5.4.2.7 |
 | Gantry headroom | At least 5.1 m for new structures, to the lowest part of the gantry | 2.3.3.34, 3.2.6.10 |
 
 Not stated in Vol. 3, so taken from its drawings or still open: the chevron stripe width (0.46 of the pitch, as drawn) and the chevron outline width (200 mm, as for expressway junction edge lines, 5.6.4.5). The exact gantry clearance and the lane and marginal-strip widths are in Vol. 2, which isn't downloaded.

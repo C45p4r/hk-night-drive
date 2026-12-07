@@ -496,7 +496,7 @@ Astro on Cloudflare Workers. The drive is one React Three Fiber island that pers
 | Decision | Choice | Why |
 | --- | --- | --- |
 | 3D library | Three.js WebGPURenderer (automatic WebGL 2 fallback) via React Three Fiber + drei; TSL node materials and post-processing | Familiar React model; mature helpers for glTF, KTX2, bloom |
-| Keeping the scene alive | Astro view transitions with `transition:persist` on the canvas island | The HUD dialog opens over the drive without reloading it |
+| Keeping the scene alive | One page: the canvas island never unmounts (M4 dropped the view transitions with the portfolio pages) | About this drive opens over the drive as a dialog, without reloading it |
 | HTML ↔ scene link | A tiny shared store (nanostores) | The visor card, Sound and Simple view share state with the scene |
 | Car model | Modelled in Blender from reference photos, exported to glTF with Draco/meshopt + KTX2 | Small files, fast load |
 | Gauges and screens | Canvas textures drawn live (speed, TFT, nav map, clock) | Real data, crisp text |

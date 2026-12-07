@@ -109,7 +109,7 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 
 ## Road (Island Eastern Corridor, westbound)
 
-- Elevated expressway. Traffic keeps left. The real IEC westbound mainline lane count (confirm it from references); exits peel off as slip roads that are scenery only, and autopilot never takes them. M1–M3 built four page lanes plus a through lane; M4 checkpoint 1 replaces that layout.
+- Elevated expressway. Traffic keeps left. Four lanes westbound, as between Causeway Bay and Taikoo Shing: lane 1 is the exit lane, which peels off as the slip road after the gantry (past a lay-by) and comes back as the next loop's lane 1; lanes 2–4 are the mainline. Autopilot keeps to lane 2 and never takes an exit; P or Space pulls over into the lay-by. Each loop stands for one real exit in turn (`road/exits.ts`; sources in `docs/refs/README.md`). Lane geometry: `LANES`, `SLIP_LANES` and `HOME_LANE` in `road/layout.ts`.
 - **Treadmill:** about 6 tiles of 100 m on a seeded 3D spline (±3% grade, long shallow curves, slight bank). The tile that passes behind the camera jumps to the front. Joins are always continuous in position, tangent and bank.
 - **Roadside:** concrete parapets with drainage slots, steel barriers with irregular reflectors, noise barriers on the city side, planters and lamp posts. Every object gets a base spacing, plus random offset, plus a small chance of being skipped. Never place anything at a fixed interval.
 - **Far layers:** the Central skyline ahead and the harbour and Kowloon on the right are slow-parallax panoramas that wrap.
@@ -120,14 +120,15 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
 
 - **Colour:** expressway direction signs are green with a white border and text; trunk roads use blue; local destinations use white.
 - **Route and exit numbers:**
-  - Route number: black on a yellow shield. The IEC is believed to be Route 4; confirm before shipping.
+  - Route number: black on a yellow shield. The IEC is Route 4 (Wikipedia's exit table); the Eastern Harbour Crossing is Route 2.
   - Exit number: white on a black plate.
 - **Text:** English above Traditional Chinese, in the Transport typeface family (a heavy weight on dark backgrounds) with a matching Chinese face. Check font licences first; until then, use a close open font and mark it in `CREDITS.md`.
-- **Gantry:** one panel per lane with the real IEC westbound destinations (for example *Central 中環*, *Wan Chai 灣仔*, *Causeway Bay 銅鑼灣*) and the route shield on the mainline panel, each with a down arrow over its lane. Confirm the destinations and exit numbers from references; don't invent them. (M1–M3 showed the portfolio pages here.)
+- **Gantry:** the exit's panel over lane 1 (exit plate, route shield where it has one, up to two destinations) and one Route 4 *Central 中環* panel across the mainline, with a down arrow over each lane at the bottom. Destinations and exit numbers come from the exit tables (`road/exits.ts`); don't invent them. Every Chinese character drawn must be in the sign font subset: re-run `scripts/subset-fonts.py` after adding any.
 - **Markings** (checked against TPDM Vol. 3 ch. 5, August 2026 edition; the values live in `road/layout.ts` `MARKING`, with the clauses cited):
   - lane lines RM 1102 for 70 km/h or more: 2 m mark, 7 m gap, 100 mm wide;
   - edge lines RM 1109: continuous, 100 mm, on the marginal strip against the carriageway edge;
   - where lanes leave as a slip road on an expressway, the line between them is the lane-drop line RM 1143 (300 mm, 1 m mark, 1 m gap), up to the gantry here;
+  - a lay-by's mouth is the broken edge line RM 1107 (1 m mark, 1 m gap, 100 mm even on expressways), its outer side the edge line RM 1109;
   - from the gantry to the split it's double white lines RM 1001 (two continuous 150 mm lines, 100 mm apart; 5.3.2.1–2, 3.4.2.26), so the lane is chosen at the gantry and nobody crosses after it;
   - gores on trunk roads use the prohibitory chevrons RM 1035 / 1036: 90°, point toward oncoming traffic, 2–3 m pitch, inside a continuous outline with no gap;
   - after carriageways merge, at least seven warning-line marks RM 1105 (6 m mark, 3 m gap);
@@ -163,8 +164,8 @@ Run Playwright with seed `1997` at 1440×900 for the High and Medium tiers. Capt
 | 1 | Car park approach, 35° off the front left (the intro's walk step) |
 | 2 | Cabin at START (cluster sweep), pulled over at the lay-by |
 | 3 | Cruising, gantry about 150 m ahead (3b: about 40 m) |
-| 4 | Mid lane change on the mainline |
-| 5 | Pulled over at a lay-by (M1–M3: parked with Work open on the HUD; redefined in M4 checkpoint 1) |
+| 4 | Mid lane change on the mainline, lane 2 to 3 |
+| 5 | Pulled over in the lay-by, About this drive open on the HUD (`/?golden=5#about`) |
 
 For each frame, check:
 - the T_12831 overlay alignment (frame 3);
