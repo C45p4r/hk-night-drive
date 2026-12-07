@@ -5,6 +5,7 @@ import Intro from '../components/Intro.astro';
 import LitePoster from '../components/LitePoster.astro';
 import ViewToggle from '../components/ViewToggle.astro';
 import Visor from '../components/Visor.astro';
+import { HOME, publicUrl, storageKey } from '../lib/paths';
 
 interface Props {
   title?: string;
@@ -24,8 +25,8 @@ const {
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#070A1C" />
     <title>{title}</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="/lite-poster.svg" type="image/svg+xml" />
+    <link rel="icon" href={publicUrl('favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" as="image" href={publicUrl('lite-poster.svg')} type="image/svg+xml" />
     <!--
       Pick the view before first paint: Simple view for a remembered choice, reduced
       motion, or a portrait phone; otherwise the drive (the island may still fall back
@@ -34,11 +35,11 @@ const {
       the title card and the intro (?intro=0 skips it, ?intro=1 forces it); golden
       frame 1 opens straight onto it, other golden frames skip it.
     -->
-    <script is:inline>
+    <script is:inline define:vars={{ home: HOME, viewKey: storageKey('view'), introKey: storageKey('intro') }}>
       (() => {
         const root = document.documentElement;
         let choice = null;
-        try { choice = localStorage.getItem('c45p4r:view'); } catch {}
+        try { choice = localStorage.getItem(viewKey); } catch {}
         const asked = new URLSearchParams(location.search).get('view');
         if (asked === 'simple' || asked === 'drive') choice = asked;
         let view = 'drive', reason = '';
@@ -54,9 +55,9 @@ const {
         const dev = !/(^|\.)c45p4r\.dev$/.test(location.hostname);
         const golden = dev ? query.get('golden') : null;
         let seen = null;
-        try { seen = localStorage.getItem('c45p4r:intro'); } catch {}
+        try { seen = localStorage.getItem(introKey); } catch {}
         let intro = '';
-        if (view === 'drive' && location.pathname === '/') {
+        if (view === 'drive' && (location.pathname === home || location.pathname + '/' === home)) {
           if (golden) intro = golden === '1' ? 'walk' : '';
           else if (query.get('intro') === '1' || (query.get('intro') !== '0' && seen !== 'done')) intro = 'title';
         }

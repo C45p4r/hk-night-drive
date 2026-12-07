@@ -10,10 +10,11 @@
  */
 import { lazy, Suspense, use, useEffect } from 'react';
 import type { Group, Material, Mesh } from 'three/webgpu';
+import { publicUrl } from '../../lib/paths';
 import { $cabinReady } from '../state';
 import { mat } from './materials';
 
-export const CABIN_MODEL_URL = '/models/cabin.glb';
+export const CABIN_MODEL_URL = publicUrl('models/cabin.glb');
 
 type MatKey = keyof typeof mat;
 

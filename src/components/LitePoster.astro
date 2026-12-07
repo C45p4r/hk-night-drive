@@ -2,8 +2,9 @@
 // The still night frame of the cabin (generated from the cockpit trace by
 // scripts/lite-poster.py). It is the first paint for everyone, stays as the
 // backdrop in Simple view, and fades out once the 3D drive draws its first frame.
+import { publicUrl } from '../lib/paths';
 ---
-<img class="lite-poster" src="/lite-poster.svg" alt="" width="1440" height="900" decoding="async" fetchpriority="high" />
+<img class="lite-poster" src={publicUrl('lite-poster.svg')} alt="" width="1440" height="900" decoding="async" fetchpriority="high" />
 
 <style is:global>
   .lite-poster {

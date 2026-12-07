@@ -11,6 +11,7 @@
  */
 import { car, START_UP } from '../car';
 import { $about, $sound } from '../state';
+import { publicUrl } from '../../lib/paths';
 import { artworkUrl } from './artwork';
 import { currentTrack, previousTrack, stepTrack } from './playlist';
 
@@ -101,7 +102,7 @@ export class Music {
     if (want && this.loaded !== track.file) {
       this.loaded = track.file;
       el.preload = 'auto';
-      el.src = track.file;
+      el.src = publicUrl(track.file);
       this.setMetadata();
     }
     if (a.seek >= 0) {

@@ -6,7 +6,7 @@
  *
  * Who sees it: the first visit to the home page in the drive view (reduced motion and
  * portrait phones are in Simple view already). Returning visitors (localStorage
- * `c45p4r:intro`) and golden frames other than 1 go straight to the drive; `?intro=0`
+ * `hk-night-drive:intro`) and golden frames other than 1 go straight to the drive; `?intro=0`
  * skips it and `?intro=1` forces it. The head script in Base.astro decides before first
  * paint and sets `<html data-intro="title">`, so the title card is there from the start.
  *
@@ -21,11 +21,12 @@
  */
 import { atom } from 'nanostores';
 import { car } from '../car';
+import { storageKey } from '../../lib/paths';
 import { $view } from '../state';
 
 export type IntroStep = 'off' | 'title' | 'walk' | 'sit' | 'mirror' | 'start' | 'gear' | 'out' | 'shot' | 'join';
 
-const KEY = 'c45p4r:intro';
+const KEY = storageKey('intro');
 const root = typeof document === 'undefined' ? null : document.documentElement;
 const STEPS: IntroStep[] = ['title', 'walk', 'sit', 'mirror', 'start', 'gear', 'out', 'shot', 'join'];
 const first = root?.dataset.intro as IntroStep | undefined;

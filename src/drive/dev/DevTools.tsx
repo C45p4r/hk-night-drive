@@ -11,6 +11,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { button, useControls } from 'leva';
 import { useEffect, useMemo } from 'react';
 import Stats from 'stats-gl';
+import { publicUrl } from '../../lib/paths';
 import { $renderInfo, type Tier } from '../state';
 import { DEFAULTS, RANGES, tune, tunablesJson, type Tunables } from '../tunables';
 
@@ -59,7 +60,7 @@ function useStats() {
   useFrame(() => stats.update());
 }
 
-const REF_SRC = '/_ref/T_12831.jpg';
+const REF_SRC = publicUrl('_ref/T_12831.jpg');
 const REF = { width: 1344, height: 896, cx: 672, cy: 448 };
 
 /**

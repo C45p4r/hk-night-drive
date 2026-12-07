@@ -29,9 +29,10 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { REFLECT } from '../look/wet';
+import { publicUrl } from '../../lib/paths';
 import { parkLight } from './light';
 
-export const EXTERIOR_URL = '/models/exterior.glb';
+export const EXTERIOR_URL = publicUrl('models/exterior.glb');
 
 /** The driver's door hinge in car space, and how far it opens (radians, outward). */
 const HINGE = new Vector3(0.86, 0.75, -0.64);

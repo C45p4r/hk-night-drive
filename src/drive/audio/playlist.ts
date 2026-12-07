@@ -6,12 +6,13 @@
  */
 import data from '../../data/playlist.json';
 import { car, notify } from '../car';
+import { storageKey } from '../../lib/paths';
 import { hash, Rng, SEED } from '../rng';
 
 export type Track = (typeof data.tracks)[number];
 export const TRACKS: Track[] = data.tracks;
 
-const KEY = 'c45p4r:playlist';
+const KEY = storageKey('playlist');
 
 /** Indices into TRACKS, in the visitor's order. */
 export const order: number[] = [];

@@ -6,6 +6,7 @@
  * snapshot here a few times a second; nothing here should be written every frame.
  */
 import { atom, map } from 'nanostores';
+import { storageKey } from '../lib/paths';
 
 /** The About this drive dialog is open on the HUD (the music ducks under it). */
 export const $about = atom(false);
@@ -19,7 +20,7 @@ export const $visorHover = atom<string | null>(null);
 export type View = 'drive' | 'simple';
 export type ViewReason = '' | 'chosen' | 'reduced-motion' | 'phone' | 'no-webgl';
 
-const VIEW_KEY = 'c45p4r:view';
+const VIEW_KEY = storageKey('view');
 const root = typeof document === 'undefined' ? null : document.documentElement;
 
 /** Read what the inline head script decided before first paint. */

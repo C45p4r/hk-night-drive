@@ -5,12 +5,14 @@
  * the scene waits for these before it mounts; if they fail, the stacks fall back to
  * platform fonts.
  */
+import { publicUrl } from '../lib/paths';
+
 export const SIGN_LATIN = '"Inter Sign", "Helvetica Neue", Helvetica, Arial, sans-serif';
 export const SIGN_CJK = '"Noto Sans TC Sign", "PingFang HK", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
 const FACES = [
-  { family: 'Inter Sign', url: '/fonts/inter-sign.woff2', weight: '400 800' },
-  { family: 'Noto Sans TC Sign', url: '/fonts/noto-sans-tc-sign.woff2', weight: '500 900' },
+  { family: 'Inter Sign', url: publicUrl('fonts/inter-sign.woff2'), weight: '400 800' },
+  { family: 'Noto Sans TC Sign', url: publicUrl('fonts/noto-sans-tc-sign.woff2'), weight: '500 900' },
 ];
 
 let loading: Promise<void> | null = null;
