@@ -9,8 +9,8 @@
     "directory": "./dist",
     "binding": "ASSETS"
   },
-  // Root domain only. /learning-hub* and /trip-ahead* are Workers Routes owned by
-  // the learning-hub and trip-ahead-website Workers, and routes win over this domain.
+  // Root domain only. Learning Hub and Trip Ahead live on their own subdomains
+  // (learning-hub.c45p4r.dev, trip-ahead.c45p4r.dev) as separate Workers.
   "routes": [{ "pattern": "c45p4r.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }

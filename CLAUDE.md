@@ -26,7 +26,7 @@ Read these first, in order:
 - **Gotchas:**
   - `compatibility_date` must not be newer than the date Workers Builds supports.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
-  - `/learning-hub*` and `/trip-ahead*` are served by other Workers behind Cloudflare Access. Never add routes for them here.
+  - Learning Hub and Trip Ahead are separate Workers on `learning-hub.c45p4r.dev` and `trip-ahead.c45p4r.dev`. Only the 301s in `public/_redirects` for their old paths belong here; never serve them from this Worker.
   - The Leva panel, stats overlay and the `G` key's T_12831 overlay show only in local dev and on previews with `?tune`, never on the production host (the hostname check in `src/drive/dev/gate.ts`, and the panel code in a lazily loaded chunk).
 - **3D stack:** `three` (WebGPURenderer with automatic WebGL 2 fallback, TSL), `@react-three/fiber`, `nanostores`, `simplex-noise`, plus `leva` and `stats-gl` in dev. Check the current versions before installing anything new.
 

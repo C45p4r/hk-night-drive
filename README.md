@@ -35,7 +35,9 @@ wrangler.jsonc        Worker config (name c45p4r-dev, custom domain c45p4r.dev)
 ## Deploy
 
 Pushes to `main` build and deploy automatically with Cloudflare Workers Builds
-(`npm run build` → `npx wrangler deploy`); other branches get preview URLs. `/learning-hub`
-and `/trip-ahead` are served by separate Workers and are not part of this repo.
+(`npm run build` → `npx wrangler deploy`); other branches get preview URLs. Learning Hub
+(https://learning-hub.c45p4r.dev) and Trip Ahead (https://trip-ahead.c45p4r.dev) are
+separate Workers on their own subdomains and are not part of this repo. The old
+`/learning-hub` and `/trip-ahead` paths redirect there (`public/_redirects`).
 
 Credits for every third-party asset are in [CREDITS.md](CREDITS.md).
