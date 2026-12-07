@@ -4,14 +4,16 @@
  * front. Every frame each tile is placed relative to the driver's eye on the CPU in
  * double precision, so nothing drifts however long the drive runs.
  *
- * The gantry repeats every loop as a real 3D object inside the tile that holds it.
+ * The gantry repeats every loop as a real 3D object inside the tile that holds it,
+ * signed for that loop's exit (road/exits.ts).
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Group, Matrix4, Mesh } from 'three/webgpu';
 import { drive } from '../sim';
-import { buildGantry, disposeGantry } from '../signs/gantry';
+import { buildGantries, disposeGantries } from '../signs/gantry';
 import { matrixAt, releaseTilesBefore, TILE } from './centreline';
+import { exitIndex } from './exits';
 import { GANTRY_S, LOOP } from './layout';
 import { roadMat, type RoadMaterial } from './materials';
 import { buildTile } from './tile';
@@ -25,7 +27,7 @@ const AHEAD = 5;
 
 type Tile = { k: number; group: Group; world: Matrix4 };
 
-function makeTile(k: number, gantry: Group): Tile {
+function makeTile(k: number, gantries: Group[]): Tile {
   const world = matrixAt(k * TILE, 0, 0);
   const toLocal = world.clone().invert();
   const group = new Group();
@@ -43,7 +45,7 @@ function makeTile(k: number, gantry: Group): Tile {
   const loopStart = Math.floor((k * TILE) / LOOP) * LOOP;
   const gs = loopStart + GANTRY_S;
   if (gs >= k * TILE && gs < (k + 1) * TILE) {
-    const g = gantry.clone();
+    const g = gantries[exitIndex(gs)].clone();
     g.matrix.copy(toLocal).multiply(matrixAt(gs, 0, 0));
     g.matrixAutoUpdate = false;
     g.traverse((o) => o.layers.enable(REFLECT));
@@ -62,15 +64,15 @@ function freeTile(t: Tile) {
 export function Treadmill() {
   const root = useRef<Group>(null);
   const tiles = useRef(new Map<number, Tile>());
-  const gantry = useMemo(() => buildGantry(), []);
+  const gantries = useMemo(() => buildGantries(), []);
 
   useEffect(
     () => () => {
       for (const t of tiles.current.values()) freeTile(t);
       tiles.current.clear();
-      disposeGantry(gantry);
+      disposeGantries(gantries);
     },
-    [gantry],
+    [gantries],
   );
 
   useFrame(() => {
@@ -91,7 +93,7 @@ export function Treadmill() {
     let budget = tiles.current.has(here) ? 1 : Infinity;
     for (let k = first; k <= last && budget > 0; k++) {
       if (tiles.current.has(k)) continue;
-      const t = makeTile(k, gantry);
+      const t = makeTile(k, gantries);
       tiles.current.set(k, t);
       group.add(t.group);
       budget--;

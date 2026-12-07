@@ -11,7 +11,7 @@ import { Color, Matrix4, Vector3 } from 'three/webgpu';
 import { car, flasherOn } from '../car';
 import { liveSigns } from '../city/City';
 import { pointAt } from '../road/centreline';
-import { GANTRY_S, laneCentre, LOOP } from '../road/layout';
+import { GANTRY_S, laneCentre, LANES, LOOP } from '../road/layout';
 import { lampFalloff } from '../road/lamps';
 import { lamps } from '../road/materials';
 import { lampHeads } from '../road/tile';
@@ -34,7 +34,8 @@ const SAMPLES = [new Vector3(-0.25, -0.03, -0.95), new Vector3(0, -0.08, -0.55),
 const GANTRY_GREEN = new Color('#1f9a55');
 /** The city's glow in the cabin: a cool, slightly violet grey. */
 const GLOW = new Color('#9ca2c4');
-const GANTRY_HEIGHT = 6.5;
+/** The middle of the gantry panels above the road (signs/gantry.ts). */
+const GANTRY_HEIGHT = 7.4;
 /**
  * The hazard lights: an amber pulse bounced off the wet road and in through the
  * windscreen (a light ahead, at eye height), a little in the city glow, and a
@@ -112,7 +113,7 @@ export function Spill() {
     for (const gs of [loopStart + GANTRY_S, loopStart + LOOP + GANTRY_S]) {
       const ahead = gs - drive.s;
       if (ahead < -5 || ahead > 150) continue;
-      pointAt(gs, (laneCentre(1) + laneCentre(5)) / 2, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
+      pointAt(gs, (laneCentre(1) + laneCentre(LANES)) / 2, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
       const vis = visibility(eye);
       if (vis > 0) chosen.push({ p: eye.clone(), color: GANTRY_GREEN.clone().multiplyScalar(K.gantry * vis) });
       break;

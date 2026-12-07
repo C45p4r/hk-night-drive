@@ -7,14 +7,16 @@
  *   right and North Point's streets on the left. Distances across the road are drawn
  *   nine times larger than along it, as lane guidance widens a road.
  * - A pin at the lay-by, and a panel beside the map: the next lay-by and About this
- *   drive. The Remote Touch moves a cursor over them; pressing it (or clicking the
- *   screen) pulls over at the lay-by or opens the dialog. MENU opens a menu of them.
+ *   drive, then the next exit. The Remote Touch moves a cursor over the first two;
+ *   pressing it (or clicking the screen) pulls over at the lay-by or opens the
+ *   dialog. MENU opens a menu of them.
  * - Boot: the c45p4r splash fades in and out, then the map comes up.
  */
 import { car, clockText, START_UP, startPhase, STATIONS } from '../car';
 import { SIGN_LATIN } from '../fonts';
-import { GANTRY_S, LANE, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, slipShift } from '../road/layout';
-import { drive, laneAt } from '../sim';
+import { exitAt } from '../road/exits';
+import { edges, GANTRY_S, gantryAhead, LANE, LANES, LAYBY_PULL, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, SLIP_LANES, slipShift } from '../road/layout';
+import { bayAt, drive, laneAt } from '../sim';
 import type { Display } from './screens';
 
 /** What the cursor can pick: pull over at the next lay-by, About this drive, or back to the map. */
@@ -73,7 +75,7 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   const kx = ky * 9; // px per metre across it, so each lane has room for its pin
   const carY = y0 + h * 0.84;
   const midX = x0 + w * 0.5;
-  const centreM = laneCentre(3.2);
+  const centreM = laneCentre(2);
   const sx = (x: number) => midX + (x - centreM) * kx;
   const sy = (s: number) => carY - (s - drive.s) * ky;
 
@@ -103,7 +105,7 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   c.stroke();
 
   // The harbour on the right, its shore wandering a little.
-  const shore = (s: number) => sx(laneCentre(5) + LANE / 2) + 14 + 6 * Math.sin(s / 90);
+  const shore = (s: number) => sx(laneCentre(LANES) + LANE / 2) + 14 + 6 * Math.sin(s / 90);
   c.fillStyle = C.water;
   c.beginPath();
   c.moveTo(x0 + w, sy(samples[0]));
@@ -112,7 +114,7 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   c.closePath();
   c.fill();
 
-  // The road: the page lanes (they split off to the lay-by and back) and the through lane.
+  // The road: the exit lane (it splits off past the lay-by and back) and the mainline.
   const band = (left: (s: number) => number, right: (s: number) => number) => {
     c.beginPath();
     samples.forEach((s, i) => (i ? c.lineTo(sx(left(s)), sy(s)) : c.moveTo(sx(left(s)), sy(s))));
@@ -125,21 +127,23 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
     c.stroke();
   };
   band(
-    (s) => laneCentre(1) - LANE / 2 + slipShift(s),
-    (s) => laneCentre(4) + LANE / 2 + slipShift(s),
+    (s) => edges(s).left,
+    (s) => edges(s).slipRight,
   );
   band(
-    () => laneCentre(5) - LANE / 2,
-    () => laneCentre(5) + LANE / 2,
+    () => 0,
+    (s) => edges(s).right,
   );
-  // Lane lines between the page lanes.
+  // Lane lines between the slip road's lanes (if more than one) and the mainline's.
   c.strokeStyle = C.lane;
   c.lineWidth = 1;
   c.setLineDash([4, 5]);
-  for (let lane = 1; lane < 4; lane++) {
+  for (let lane = 1; lane < LANES; lane++) {
+    if (lane === SLIP_LANES) continue;
+    const shift = lane < SLIP_LANES;
     c.beginPath();
     samples.forEach((s, i) => {
-      const x = sx(laneCentre(lane) + LANE / 2 + slipShift(s));
+      const x = sx(laneCentre(lane) + LANE / 2 + (shift ? slipShift(s) : 0));
       if (i) c.lineTo(x, sy(s));
       else c.moveTo(x, sy(s));
     });
@@ -153,13 +157,13 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
     const g = sy(base + GANTRY_S);
     if (g > y0 - 10 && g < y0 + h + 10) {
       c.fillStyle = '#d9dde6';
-      c.fillRect(sx(laneCentre(1) - LANE / 2) - 4, g - 1.5, sx(laneCentre(5) + LANE / 2) - sx(laneCentre(1) - LANE / 2) + 8, 3);
+      c.fillRect(sx(laneCentre(1) - LANE / 2) - 4, g - 1.5, sx(laneCentre(LANES) + LANE / 2) - sx(laneCentre(1) - LANE / 2) + 8, 3);
       c.fillStyle = C.gantry;
-      for (let lane = 1; lane <= 5; lane++) c.fillRect(sx(laneCentre(lane)) - kx * 1.4, g - 6, kx * 2.8, 5);
+      for (let lane = 1; lane <= LANES; lane++) c.fillRect(sx(laneCentre(lane)) - kx * 1.4, g - 6, kx * 2.8, 5);
     }
     const ly = sy(base + LAYBY_S);
     if (ly < y0 - 20 || ly > y0 + h + 20) continue;
-    const x = sx(laneCentre(1) + slipShift(base + LAYBY_S));
+    const x = sx(laneCentre(1) + slipShift(base + LAYBY_S) - LAYBY_PULL);
     pin(c, x, ly, 'P', nav.hover?.kind === 'layby');
     nav.hits.push({ target: { kind: 'layby' }, x: x - 12, y: ly - 30, w: 24, h: 30, round: true });
   }
@@ -182,7 +186,7 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   c.textAlign = 'center';
 
   // The car.
-  const x = sx(lanePosition(laneAt(), drive.s).x);
+  const x = sx(lanePosition(laneAt(), drive.s, bayAt(drive.s)).x);
   c.shadowColor = C.accent;
   c.shadowBlur = 10;
   c.fillStyle = '#ffffff';
@@ -278,6 +282,7 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
     font(c, rowH * 0.32);
     c.fillText(distanceText(metres), x0 + w - pad, y + rowH / 2);
   });
+  drawNextExit(c, x0 + pad, top + ITEMS.length * rowH + h * 0.05, w - 2 * pad, h);
   // Now playing.
   const a = car.audio;
   c.strokeStyle = C.rule;
@@ -291,6 +296,40 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
   font(c, h * 0.055);
   const playing = a.source === 'radio' ? `FM ${STATIONS[a.station].toFixed(1)}` : `Bluetooth · Track ${a.track}${a.playing ? '' : ' · paused'}`;
   c.fillText(a.muted ? 'Audio muted' : playing, x0 + pad, y0 + h * 0.93);
+}
+
+/** The next exit: its number on a black plate, its destinations, and the distance to its gantry. */
+function drawNextExit(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const ahead = gantryAhead(drive.s);
+  const exit = exitAt(drive.s + ahead);
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.fillStyle = C.muted;
+  font(c, h * 0.05, 600);
+  c.fillText('Next exit', x, y + h * 0.03);
+  c.textAlign = 'right';
+  c.fillText(distanceText(ahead), x + w, y + h * 0.03);
+  const top = y + h * 0.075;
+  const plate = h * 0.085;
+  font(c, plate * 0.62, 700);
+  const pw = Math.max(plate, c.measureText(exit.number).width + plate * 0.4);
+  c.fillStyle = '#000000';
+  c.fillRect(x, top, pw, plate);
+  c.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  c.lineWidth = 1;
+  c.strokeRect(x + 0.5, top + 0.5, pw - 1, plate - 1);
+  c.fillStyle = '#ffffff';
+  c.textAlign = 'center';
+  c.fillText(exit.number, x + pw / 2, top + plate / 2 + 0.5);
+  c.textAlign = 'left';
+  c.fillStyle = C.ink;
+  font(c, h * 0.052, 600);
+  exit.destinations.forEach((d, i) => {
+    const ty = top + plate / 2 + i * h * 0.068;
+    let text = d.english;
+    while (c.measureText(text).width > w - pw - 10 && text.length > 4) text = `${text.slice(0, -2)}…`;
+    c.fillText(text, x + pw + 10, ty);
+  });
 }
 
 function drawMenu(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number) {

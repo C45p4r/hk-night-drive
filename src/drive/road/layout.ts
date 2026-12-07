@@ -2,14 +2,18 @@
  * One loop of the Island Eastern Corridor westbound, repeated every LOOP metres:
  *
  *    0 ─────────── 330 ──── 380 ───────── 470 ── 500 ────────── 580 ── 600
- *    five lanes    gantry   lanes 1–4 diverge   slip road      rejoin
- *                           as one slip road     (lay-by)
+ *    four lanes    gantry   lane 1 diverges     slip road      rejoins
+ *                           as the slip road     (lay-by)
  *
- * Lateral `x` is metres right of the reference line, which is the boundary between
- * lane 4 and the through lane (lane 5). Traffic keeps left: lanes 1–4 lead to pages,
- * lane 5 on the right carries on to Central. After the gantry the four page lanes
- * peel off to the left on their own curve and drop slightly, then come back before
- * the next loop (CLAUDE.md, M1: simple slip road).
+ * The real road has four lanes each way between Causeway Bay and Taikoo Shing
+ * (docs/refs/README.md). Traffic keeps left, so exits leave from the left: lane 1 is
+ * the exit lane, which peels off as the slip road after the gantry, and lanes 2–4 are
+ * the mainline, Route 4 to Central. The slip road drops slightly, passes a lay-by and
+ * comes back as the next loop's lane 1, so each loop stands for one exit and the
+ * entry after it (road/exits.ts says which).
+ *
+ * Lateral `x` is metres right of the reference line, the boundary between lane 1
+ * and lane 2.
  *
  * Markings follow TPDM Vol. 3 ch. 5 (Road Markings, August 2026 edition) for a
  * 70 km/h trunk road; the clauses are cited beside each value, all kept here.
@@ -17,6 +21,13 @@
 
 export const LOOP = 600;
 export const GANTRY_S = 330;
+
+/** Lanes across the road, numbered from the left. */
+export const LANES = 4;
+/** Lanes that follow the slip road, from the left: the exit lane. */
+export const SLIP_LANES = 1;
+/** Where autopilot drives: the mainline's left lane (traffic keeps left). */
+export const HOME_LANE = SLIP_LANES + 1;
 
 /** Expressway lane width (m). */
 export const LANE = 3.65;
@@ -42,10 +53,14 @@ export const MARKING = {
    * Double white lines RM 1001 (TC 501): two continuous 150 mm lines, 100 mm apart,
    * which no one may cross or drive on. Used as a lane divider to stop weaving on the
    * approach to a junction (5.3.2.1–2, 3.4.2.26). Here it runs from the gantry to the
-   * split, where the page lanes are committed to the slip road.
+   * split, where the exit lane is committed to the slip road.
    */
   doubleWidth: 0.15,
   doubleGap: 0.1,
+  /** Edge line RM 1107 across the mouth of a lay-by: 1 m mark, 1 m gap, 100 mm even on expressways. Table 5.4.2.6, 5.4.2.23. */
+  bayMark: 1,
+  bayGap: 1,
+  bayWidth: 0.1,
   /** Warning line RM 1105 where carriageways merge (70 km/h or more): 6 m mark, 3 m gap, at least 7 marks. Table 5.4.2.3, 5.6.4.10. */
   warnMark: 6,
   warnGap: 3,
@@ -67,19 +82,19 @@ export const MARKING = {
 /** The slip road's split and rejoin, in loop metres. */
 export const SPLIT = {
   /**
-   * The lane 4 / 5 line becomes the lane-drop line here. On the real road it starts
+   * The lane 1 / 2 line becomes the lane-drop line here. On the real road it starts
    * ahead of the advance signs, about a kilometre out; the loop is shorter, so it
    * starts 150 m before the gantry.
    */
   dropFrom: GANTRY_S - 150,
   /**
-   * No lane changes across the lane 4 / 5 line from here: it's double white lines up
-   * to the split, and the page lanes are committed to the slip road. (TPDM wants them
+   * No lane changes across the lane 1 / 2 line from here: it's double white lines up
+   * to the split, and the exit lane is committed to the slip road. (TPDM wants them
    * to start at least 100 m after an advance direction sign, 3.4.2.27; the loop puts
    * the one gantry here.)
    */
   solidFrom: GANTRY_S,
-  /** The page lanes start to diverge. */
+  /** The exit lane starts to diverge. */
   divergeFrom: 380,
   /** …and are fully apart. */
   divergeTo: 470,
@@ -97,10 +112,17 @@ export const SPLIT = {
 } as const;
 
 /**
- * Where the car stops on the slip road to open a page (loop metres): past the split,
- * where the decks are fully apart, before the slip road starts back.
+ * The lay-by on the slip road, where P or Space pulls over: a bay off the left side,
+ * past the split where the decks are fully apart. `s` is where the car stops (loop
+ * metres); the bay is full width for `length` around it, with a taper at each end.
+ * Its mouth is marked with the broken edge line RM 1107 (100 mm, 1 m mark, 1 m gap:
+ * TPDM Vol. 3 5.4.2.20–23, Table 5.4.2.6), its outer side with the edge line RM 1109.
+ * The size is a judgement (no expressway lay-by is drawn in the TPDM).
  */
-export const LAYBY_S = 485;
+export const LAYBY = { s: 485, length: 30, taper: 15, width: 3 } as const;
+export const LAYBY_S = LAYBY.s;
+/** How far left of lane 1's centre a car parked in the lay-by sits (m): the bay's centre. */
+export const LAYBY_PULL = (LANE + LAYBY.width) / 2;
 
 export function loopS(s: number): number {
   return ((s % LOOP) + LOOP) % LOOP;
@@ -115,13 +137,13 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * t * (t * (t * 6 - 15) + 10);
 };
 
-/** 0 → 1 as the page lanes diverge, back to 0 as they rejoin. */
+/** 0 → 1 as the exit lane diverges, back to 0 as it rejoins. */
 export function splitAmount(s: number): number {
   const l = loopS(s);
   return smooth(SPLIT.divergeFrom, SPLIT.divergeTo, l) * (1 - smooth(SPLIT.mergeFrom, SPLIT.mergeTo, l));
 }
 
-/** Lateral shift of the page lanes (negative = left). */
+/** Lateral shift of the slip road (negative = left). */
 export function slipShift(s: number): number {
   return -SPLIT.separation * splitAmount(s);
 }
@@ -132,29 +154,41 @@ export function slipDrop(s: number): number {
   return -SPLIT.drop * a * a;
 }
 
-/** Centre of lane n (1–5, fractional during a lane change) before any split. */
+/** Width of the lay-by at s (0 away from it). */
+export function laybyWidth(s: number): number {
+  const l = loopS(s);
+  const half = LAYBY.length / 2;
+  const a = LAYBY.s - half;
+  const b = LAYBY.s + half;
+  return LAYBY.width * smooth(a - LAYBY.taper, a, l) * (1 - smooth(b, b + LAYBY.taper, l));
+}
+
+/** Centre of lane n (1–LANES, fractional during a lane change) before any split. */
 export function laneCentre(lane: number): number {
-  return (lane - 4.5) * LANE;
+  return (lane - SLIP_LANES - 0.5) * LANE;
 }
 
-/** How much a lane position follows the slip road: lanes 1–4 fully, lane 5 not at all. */
+/** How much a lane position follows the slip road: the exit lane fully, the mainline not at all. */
 export function slipWeight(lane: number): number {
-  return Math.min(1, Math.max(0, 5 - lane));
-}
-
-/** Where a car in (possibly fractional) lane `lane` is, at distance s: lateral x and height. */
-export function lanePosition(lane: number, s: number): { x: number; y: number } {
-  const w = slipWeight(lane);
-  return { x: laneCentre(lane) + w * slipShift(s), y: w * slipDrop(s) };
+  return Math.min(1, Math.max(0, SLIP_LANES + 1 - lane));
 }
 
 /**
- * What the lane 4 / through-lane line is at s while the decks are together: the
- * ordinary lane line, the lane-drop line on the approach to the gantry, double white
- * lines from the gantry to the split, or warning lines after the rejoin. (Where the
- * decks are apart it's the chevron outline.)
+ * Where a car in (possibly fractional) lane `lane` is, at distance s: lateral x and
+ * height. `bay` (0–1) is how far it has pulled into the lay-by.
  */
-export function throughLine(s: number): 'lane' | 'drop' | 'double' | 'warning' {
+export function lanePosition(lane: number, s: number, bay = 0): { x: number; y: number } {
+  const w = slipWeight(lane);
+  return { x: laneCentre(lane) + w * slipShift(s) - bay * LAYBY_PULL, y: w * slipDrop(s) };
+}
+
+/**
+ * What the line between the exit lane and the mainline is at s while the decks are
+ * together: the ordinary lane line, the lane-drop line on the approach to the gantry,
+ * double white lines from the gantry to the split, or warning lines after the rejoin.
+ * (Where the decks are apart it's the chevron outline.)
+ */
+export function slipLine(s: number): 'lane' | 'drop' | 'double' | 'warning' {
   const l = loopS(s);
   if (l >= SPLIT.dropFrom && l < SPLIT.solidFrom) return 'drop';
   if (l >= SPLIT.solidFrom && l < SPLIT.divergeFrom) return 'double';
@@ -163,10 +197,11 @@ export function throughLine(s: number): 'lane' | 'drop' | 'double' | 'warning' {
 }
 
 /**
- * Can a lane change between lanes 4 and 5 start here and finish before the line turns
- * continuous? `metresNeeded` is how far the car travels during the change.
+ * Can a lane change between the exit lane and the mainline start here and finish
+ * before the line turns continuous? `metresNeeded` is how far the car travels during
+ * the change.
  */
-export function canCrossToThrough(s: number, metresNeeded: number): boolean {
+export function canCrossSlipLine(s: number, metresNeeded: number): boolean {
   const l = loopS(s);
   if (l >= SPLIT.solidTo) return l + metresNeeded - LOOP < SPLIT.solidFrom;
   return l + metresNeeded < SPLIT.solidFrom;
@@ -176,13 +211,15 @@ export function canCrossToThrough(s: number, metresNeeded: number): boolean {
 export function edges(s: number) {
   const shift = slipShift(s);
   return {
-    /** Left edge line of lane 1 (moves with the slip road). */
-    left: laneCentre(1) - LANE / 2 + shift,
-    /** Right edge line of lane 5. */
-    right: laneCentre(5) + LANE / 2,
-    /** Right edge of lane 4 (moves with the slip road). */
+    /** Left edge line of lane 1, or of the lay-by beside it (moves with the slip road). */
+    left: laneCentre(1) - LANE / 2 + shift - laybyWidth(s),
+    /** Left edge of lane 1 itself: the lay-by's mouth. */
+    laneLeft: laneCentre(1) - LANE / 2 + shift,
+    /** Right edge line of the right-hand lane. */
+    right: laneCentre(LANES) + LANE / 2,
+    /** Right edge of the slip road's lanes (moves with the slip road). */
     slipRight: shift,
-    /** Gap between lane 4's right edge and lane 5's left edge. */
+    /** Gap between the slip road's right edge and the mainline's left edge. */
     separation: -shift,
   };
 }

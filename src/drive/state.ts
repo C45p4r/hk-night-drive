@@ -74,13 +74,12 @@ if (root) {
 export type Gear = 'P' | 'R' | 'N' | 'D' | 'B';
 export type DriveMode = 'ECO' | 'NORMAL' | 'SPORT';
 export type Phase = 'cruise' | 'exiting' | 'parked' | 'rejoining';
-/** Lanes are numbered left to right: 1–4 follow the slip road, 5 is the through lane. */
-export type Lane = 1 | 2 | 3 | 4 | 5;
-export const THROUGH_LANE: Lane = 5;
+/** Lanes are numbered left to right: 1 is the exit lane, 2–4 the mainline (road/layout.ts). */
+export type Lane = 1 | 2 | 3 | 4;
 
 export const $drive = map({
   speedKmh: 0,
-  lane: THROUGH_LANE as Lane,
+  lane: 2 as Lane,
   gear: 'D' as Gear,
   mode: 'NORMAL' as DriveMode,
   autopilot: true,

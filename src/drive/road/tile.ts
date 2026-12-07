@@ -1,5 +1,5 @@
 /**
- * One 100 m road tile: decks, gore, parapets with drainage slots, markings,
+ * One 100 m road tile: decks, gore, lay-by, parapets with drainage slots, markings,
  * expansion joints and lamp posts, built in the tile's local frame.
  */
 import type { BufferGeometry, Matrix4 } from 'three/webgpu';
@@ -7,7 +7,7 @@ import { frameAt, TILE } from './centreline';
 import { boxAt, Builder, type Section } from './builder';
 import { lampLight, type LampHead } from './lamps';
 import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type LampStyle, type Sequence } from './dressing';
-import { edges, LANE, laneCentre, LOOP, MARGIN, MARKING, slipDrop, slipShift, SPLIT, throughLine } from './layout';
+import { edges, LANE, laneCentre, LANES, laybyWidth, LOOP, MARGIN, MARKING, SLIP_LANES, slipDrop, slipLine, slipShift, SPLIT } from './layout';
 import type { RoadMaterial } from './materials';
 
 const STEP = 2;
@@ -139,6 +139,7 @@ function line(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (
 type Broken = { mark: number; gap: number; width: number };
 const LANE_LINE: Broken = { mark: MARKING.laneMark, gap: MARKING.laneGap, width: MARKING.laneWidth };
 const DROP_LINE: Broken = { mark: MARKING.dropMark, gap: MARKING.dropGap, width: MARKING.dropWidth };
+const BAY_LINE: Broken = { mark: MARKING.bayMark, gap: MARKING.bayGap, width: MARKING.bayWidth };
 
 /** Broken line dashes overlapping [sA, sB), on a global rhythm so they continue across tiles. */
 function dashes(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (s: number) => number, style: Broken, keep: (s: number) => boolean) {
@@ -214,17 +215,39 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
   line(b('marking'), s0, s1, (s) => edges(s).right + MARKING.edgeWidth / 2, yMain, MARKING.edgeWidth);
   line(b('marking'), s0, s1, (s) => edges(s).left - MARKING.edgeWidth / 2, slipDrop, MARKING.edgeWidth);
 
-  // Lane lines between the page lanes (they move with the slip road).
-  for (let lane = 1; lane <= 3; lane++) {
+  // The lay-by's mouth, along lane 1's own edge (the edge line above follows the bay).
+  dashes(
+    b('marking'),
+    s0,
+    s1,
+    (s) => edges(s).laneLeft - MARKING.bayWidth / 2,
+    slipDrop,
+    BAY_LINE,
+    (s) => laybyWidth(s) > 0.3,
+  );
+
+  // Lane lines between the slip road's lanes (they move with it), and between the mainline's.
+  for (let lane = 1; lane < SLIP_LANES; lane++) {
     const x = (s: number) => laneCentre(lane) + LANE / 2 + slipShift(s);
     dashes(b('marking'), s0, s1, x, slipDrop, LANE_LINE, () => true);
   }
+  for (let lane = SLIP_LANES + 1; lane < LANES; lane++) {
+    dashes(
+      b('marking'),
+      s0,
+      s1,
+      () => laneCentre(lane) + LANE / 2,
+      yMain,
+      LANE_LINE,
+      () => true,
+    );
+  }
 
-  // Lane 4 / through lane: lane line, then the lane-drop line up to the gantry,
-  // double white lines from the gantry to the split, the chevron outline (or each
-  // deck's edge line once they've parted), then warning lines after the rejoin.
+  // Exit lane / mainline: lane line, then the lane-drop line up to the gantry, double
+  // white lines from the gantry to the split, the chevron outline (or each deck's
+  // edge line once they've parted), then warning lines after the rejoin.
   const together = (s: number) => edges(s).separation < 0.01;
-  const where = (kind: ReturnType<typeof throughLine>) => (s: number) => together(s) && throughLine(s) === kind;
+  const where = (kind: ReturnType<typeof slipLine>) => (s: number) => together(s) && slipLine(s) === kind;
   dashes(b('marking'), s0, s1, () => 0, yMain, LANE_LINE, where('lane'));
   dashes(b('marking'), s0, s1, () => 0, yMain, DROP_LINE, where('drop'));
   const offset = (MARKING.doubleGap + MARKING.doubleWidth) / 2;

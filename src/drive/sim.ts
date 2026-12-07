@@ -2,41 +2,44 @@
  * The drive simulation. The car never really moves: it has a distance `s` along the
  * endless road and a (fractional) lane, and the world is drawn relative to it.
  *
- * - Autopilot cruises the through lane at `tune.drive.autopilotKmh` and takes no exits.
+ * - Autopilot cruises the mainline's left lane (HOME_LANE) at `tune.drive.autopilotKmh`
+ *   and takes no exits.
  * - W/S (↑/↓) accelerate and brake; A/D (←/→) change one lane per press, smoothly.
  * - Any key takes over; after `autopilotResumeS` without input, autopilot returns,
- *   easing back to the through lane where the lines allow it.
- * - Lane changes across the lane 4 / through-lane line only start if they finish
- *   before it turns continuous at the gantry.
- *
- * Phases: passing the gantry in a slip-road lane commits the car to the slip road
- * (`exiting`): it takes over the pedals and brakes to a stop at the lay-by (`parked`).
- * Setting off again (Esc, D, the P switch) is `rejoining`, under autopilot, which
- * merges back and returns to the through lane.
+ *   easing back to its lane where the lines allow it.
+ * - Lane changes between the exit lane and the mainline only start if they finish
+ *   before the line turns continuous at the gantry. A car in the exit lane past the
+ *   gantry follows the slip road, past the lay-by, and comes back with it.
  *
  * Pulling over (P, the P switch, the hazard button) hands the car to autopilot, which
- * heads for the kerb lane and parks at the next lay-by. The drive mode sets the pace
+ * heads for the exit lane. On the slip road, with room to stop, it commits
+ * (`exiting`): it takes over the pedals, pulls into the lay-by and stops (`parked`).
+ * Setting off again (Esc, D, the P switch) is `rejoining`, under autopilot, which
+ * pulls out, merges back and returns to its lane. The drive mode sets the pace
  * (car.ts), and the car only sets off when it's on.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { frameAt, type Frame } from './road/centreline';
-import { canCrossToThrough, GANTRY_S, gantryAhead, LAYBY_S, lanePosition, LOOP, loopS } from './road/layout';
+import { canCrossSlipLine, GANTRY_S, gantryAhead, HOME_LANE, LANES, LAYBY_S, lanePosition, loopS, LOOP, SLIP_LANES } from './road/layout';
 import { car, pace, startCar } from './car';
-import type { Gear, Phase } from './state';
+import type { Gear, Lane, Phase } from './state';
 import { tune } from './tunables';
 
 /** The driver's eye relative to the car's centre on the road: right-hand drive. */
 export const EYE_RIGHT = 0.37;
 /** No more lane changes this close to the lay-by (m). */
 const PARK_LANE_LOCK = 40;
+/** The car pulls into the lay-by over this many metres before it stops, and out over these after it sets off. */
+const BAY_IN = 32;
+const BAY_OUT = 28;
 
 export const drive = {
   s: LOOP + 40,
   /** m/s */
   v: 70 / 3.6,
   /** Lane change: from → to over `duration` seconds; `t` in [0, 1]. */
-  from: 5,
-  to: 5,
+  from: HOME_LANE,
+  to: HOME_LANE,
   t: 1,
   duration: 1,
   /** Seconds since the drive started. */
@@ -84,12 +87,12 @@ export function touch() {
 export function changeLane(dir: -1 | 1): boolean {
   if (drive.phase === 'parked') return false;
   const current = laneAt();
-  const target = Math.min(5, Math.max(1, Math.round(drive.to) + dir));
+  const target = Math.min(LANES, Math.max(1, Math.round(drive.to) + dir));
   if (target === Math.round(drive.to)) return false;
-  // On the slip road the car can only move between the page lanes, and not at the last moment.
-  if (drive.phase === 'exiting' && (target === 5 || drive.parkS - drive.s < PARK_LANE_LOCK)) return false;
-  const crossesThrough = (current <= 4 && target === 5) || (current > 4 && target <= 4);
-  if (crossesThrough && !canCrossToThrough(drive.s, drive.v * tune.drive.laneChangeS)) return false;
+  // On the way into the lay-by the car stays on the slip road, and doesn't move at the last moment.
+  if (drive.phase === 'exiting' && (target > SLIP_LANES || drive.parkS - drive.s < PARK_LANE_LOCK)) return false;
+  const crosses = current <= SLIP_LANES ? target > SLIP_LANES : target <= SLIP_LANES;
+  if (crosses && !canCrossSlipLine(drive.s, drive.v * tune.drive.laneChangeS)) return false;
   drive.from = current;
   drive.to = target;
   drive.duration = (tune.drive.laneChangeS * Math.max(0.5, Math.abs(target - current))) / Math.sqrt(pace());
@@ -167,32 +170,31 @@ export function step(dt: number) {
     if (drive.t >= 1) drive.from = drive.to;
   }
 
-  // Autopilot heads back to the through lane (or, pulling over, to the kerb lane), one lane at a time, where allowed.
-  const goal = car.pullOver ? 1 : 5;
+  // Autopilot heads back to its lane (or, pulling over, to the exit lane), one lane at a time, where allowed.
+  const goal = car.pullOver ? 1 : HOME_LANE;
   if (resumable && drive.autopilot && drive.from === drive.to && drive.to !== goal && drive.time - drive.lastLaneChange > 1.5) {
     changeLane(drive.to < goal ? 1 : -1);
   }
-  if (drive.phase === 'rejoining' && drive.from === 5 && drive.to === 5) drive.phase = 'cruise';
+  if (drive.phase === 'rejoining' && drive.from === drive.to && drive.to > SLIP_LANES) drive.phase = 'cruise';
 
-  const before = drive.s;
   drive.s += drive.v * dt;
 
-  // Passing the gantry in a page lane commits the car to the slip road.
-  const l0 = loopS(before);
-  const l1 = loopS(drive.s);
-  if (resumable && l0 < GANTRY_S && l1 >= GANTRY_S && Math.round(drive.to) <= 4) {
-    drive.phase = 'exiting';
-    drive.autopilot = false;
-    drive.pedal = 0;
-    drive.parkS = drive.s - l1 + LAYBY_S;
+  // Pulling over: on the slip road (past the gantry, in the exit lane) with room to stop before the lay-by, head into it.
+  const l = loopS(drive.s);
+  if (resumable && car.pullOver && drive.from === drive.to && drive.to <= SLIP_LANES && l >= GANTRY_S && l < LAYBY_S) {
+    if (LAYBY_S - l >= (drive.v * drive.v) / (2 * d.parkDecel)) {
+      drive.phase = 'exiting';
+      drive.autopilot = false;
+      drive.pedal = 0;
+      drive.parkS = drive.s - l + LAYBY_S;
+    }
   }
 
   if (drive.phase === 'exiting' && drive.parkS - drive.s < 0.05) {
     drive.s = drive.parkS;
     drive.v = 0;
     drive.phase = 'parked';
-    const lane = Math.min(4, Math.max(1, Math.round(drive.to))) as 1 | 2 | 3 | 4;
-    drive.from = drive.to = lane;
+    drive.from = drive.to = Math.min(SLIP_LANES, Math.max(1, Math.round(drive.to)));
     drive.t = 1;
   }
 
@@ -216,17 +218,30 @@ const eyeOffset = new Matrix4();
 const LOOK = 0.25;
 const LOOK_MIN = 4;
 
-/** Where the car is and which way it points, from the road, the lane and the lane change. */
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** How far the car has pulled into the lay-by at s (0–1): in over the last metres before it stops, out as it sets off. */
+export function bayAt(s: number): number {
+  if (drive.phase === 'parked') return 1;
+  if (drive.phase === 'exiting') return smoothstep(drive.parkS - BAY_IN, drive.parkS - 2, s);
+  if (drive.phase === 'rejoining') return 1 - smoothstep(drive.parkS, drive.parkS + BAY_OUT, s);
+  return 0;
+}
+
+/** Where the car is and which way it points, from the road, the lane, the lane change and the lay-by. */
 function updatePose(dt: number) {
   const s = drive.s;
   const lane = laneAt();
-  const now = lanePosition(lane, s);
+  const now = lanePosition(lane, s, bayAt(s));
   frameAt(s, fNow);
   pNow.copy(fNow.p).addScaledVector(fNow.r, now.x).addScaledVector(fNow.u, now.y);
 
-  // Heading: toward where the car will be a moment from now (lane change and slip road included).
+  // Heading: toward where the car will be a moment from now (lane change, slip road and lay-by included).
   const ahead = Math.max(LOOK_MIN, drive.v * LOOK);
-  const next = lanePosition(laneAt(ahead / Math.max(drive.v, 0.1)), s + ahead);
+  const next = lanePosition(laneAt(ahead / Math.max(drive.v, 0.1)), s + ahead, bayAt(s + ahead));
   frameAt(s + ahead, fNext);
   pNext.copy(fNext.p).addScaledVector(fNext.r, next.x).addScaledVector(fNext.u, next.y);
   fwd.subVectors(pNext, pNow).normalize();
@@ -254,7 +269,7 @@ export function readout() {
   const parked = drive.phase === 'parked';
   return {
     speedKmh: drive.v * 3.6,
-    lane: Math.min(5, Math.max(1, Math.round(laneAt()))) as 1 | 2 | 3 | 4 | 5,
+    lane: Math.min(LANES, Math.max(1, Math.round(laneAt()))) as Lane,
     autopilot: drive.autopilot,
     phase: drive.phase,
     gear: (parked ? 'P' : 'D') as Gear,
@@ -264,11 +279,11 @@ export function readout() {
   };
 }
 
-/** Cruise the through lane from `s` (absolute metres) under autopilot: the end of the car park intro, or skipping it. */
+/** Cruise autopilot's lane from `s` (absolute metres): the end of the car park intro, or skipping it. */
 export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
   drive.s = s;
   drive.v = kmh / 3.6;
-  drive.from = drive.to = 5;
+  drive.from = drive.to = HOME_LANE;
   drive.t = 1;
   drive.pedal = 0;
   drive.accel = 0;

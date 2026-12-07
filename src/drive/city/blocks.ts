@@ -36,7 +36,7 @@ const ROWS: readonly Row[] = [
 
 /** Spacing jitter, as a fraction of the spacing; the room per building follows from it. */
 const JITTER = 0.08;
-/** Nothing closer to the reference line than this (m): the page lanes, slip road and parapet lie within about 24 m. */
+/** Nothing closer to the reference line than this (m): the lanes, slip road, lay-by and parapets lie within about 16 m. */
 const CLEAR = 30;
 /** Deepest a building reaches back from its front (m). */
 const DEPTH = 48;

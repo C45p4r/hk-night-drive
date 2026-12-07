@@ -6,23 +6,23 @@
  * - 1: the car park intro, standing about 35° off the car's front-left corner before
  *   the first click (the intro holds still, its tubes unflickering)
  * - 2: start-up, mid needle sweep, pulled over at the lay-by
- * - 3: cruising in the through lane, gantry 150 m ahead (the T_12831 overlay frame)
+ * - 3: cruising in autopilot's lane (lane 2), gantry 150 m ahead (the T_12831 overlay frame)
  * - 3b: the same, 40 m from the gantry so its panels read
- * - 4: halfway through a lane change on the mainline, 80 m before the gantry
+ * - 4: halfway through a lane change on the mainline (lane 2 to 3), 80 m before the gantry
  * - 5: pulled over at the lay-by, About this drive open on the HUD (open `/?golden=5#about`)
  */
 import { car, clock } from './car';
 import { isProductionHost } from './dev/gate';
-import { GANTRY_S, LAYBY_S, LOOP } from './road/layout';
+import { GANTRY_S, HOME_LANE, LAYBY_S, LOOP } from './road/layout';
 import { drive, placeCar, type DrivePreset } from './sim';
 
 const LOOP_START = 2 * LOOP;
 
 const PRESETS: Record<string, DrivePreset> = {
   '2': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, pulledOver: true },
-  '3': { s: LOOP_START + GANTRY_S - 150, kmh: 70, from: 5, to: 5, t: 1 },
-  '3b': { s: LOOP_START + GANTRY_S - 40, kmh: 70, from: 5, to: 5, t: 1 },
-  '4': { s: LOOP_START + GANTRY_S - 80, kmh: 70, from: 5, to: 4, t: 0.5 },
+  '3': { s: LOOP_START + GANTRY_S - 150, kmh: 70, from: HOME_LANE, to: HOME_LANE, t: 1 },
+  '3b': { s: LOOP_START + GANTRY_S - 40, kmh: 70, from: HOME_LANE, to: HOME_LANE, t: 1 },
+  '4': { s: LOOP_START + GANTRY_S - 80, kmh: 70, from: HOME_LANE, to: HOME_LANE + 1, t: 0.5 },
   '5': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, pulledOver: true },
 };
 

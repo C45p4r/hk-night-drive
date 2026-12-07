@@ -41,7 +41,7 @@ export const DEFAULTS = {
     laneChangeS: 2.2,
     /** Seconds without input before autopilot takes over again. */
     autopilotResumeS: 15,
-    /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by in a page lane. */
+    /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by when pulling over. */
     parkDecel: 2.6,
   },
   light: {

@@ -9,6 +9,8 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { MeshBasicMaterial } from 'three/webgpu';
 import { car, currentNotice, flasherOn, START_UP, startPhase } from '../car';
+import { exitAt } from '../road/exits';
+import { gantryAhead } from '../road/layout';
 import { drive } from '../sim';
 import { $drive } from '../state';
 import { CLUSTER_RECT, ClusterTexture, type ClusterState } from './clusterTexture';
@@ -47,7 +49,8 @@ function clusterState(): ClusterState {
   const sweep = car.power === 'starting' ? ease(startPhase(START_UP.sweepUp)) * (1 - ease(startPhase(START_UP.sweepDown))) : 0;
   const hybrid = car.power === 'starting' ? sweep * 2 - 1 : parked ? 0 : Math.max(-1, Math.min(car.ev ? 0.3 : 1, 0.12 + drive.accel / 2.2));
 
-  const lane = d.lane === 5 ? 'THROUGH LANE' : 'EXIT LANE';
+  // The exit lane leads to the next gantry's exit; the mainline is Route 4.
+  const lane = d.lane === 1 ? `EXIT ${exitAt(drive.s + gantryAhead(drive.s)).number} LANE` : 'ROUTE 4';
   let status = d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane;
   if (car.pullOver && !parked) status = 'PULLING OVER · NEXT LAY-BY';
   else if (d.phase === 'exiting') status = 'LAY-BY AHEAD';
