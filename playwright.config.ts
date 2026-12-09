@@ -4,8 +4,12 @@
  *
  *   npm run test:golden                    compare with the baselines
  *   npm run test:golden -- --update-snapshots   accept new baselines
+ *   GOLDEN_PORT=4322 npm run test:golden    against a dev server on another port
  */
 import { defineConfig } from '@playwright/test';
+
+/** Dev server port (GOLDEN_PORT overrides it when 4321 is taken by another checkout). */
+const PORT = Number(process.env.GOLDEN_PORT ?? 4321);
 
 export default defineConfig({
   testDir: 'tests/golden',
@@ -18,15 +22,15 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixelRatio: 0.001, threshold: 0.1, animations: 'disabled', caret: 'hide' },
   },
   use: {
-    baseURL: 'http://127.0.0.1:4321',
+    baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',
     headless: false,
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   },
   webServer: {
-    command: 'npx astro dev --port 4321',
-    url: 'http://127.0.0.1:4321',
+    command: `npx astro dev --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
   },

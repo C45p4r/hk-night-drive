@@ -8,7 +8,8 @@ import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { type Group, PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Cabin } from './cabin/Cabin';
-import { City } from './city/City';
+import { cityLive } from './city/live';
+import { traffic } from './traffic/state';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
 import { Drizzle } from './look/Drizzle';
@@ -101,7 +102,8 @@ function IntroLoader() {
   );
 }
 
-// Traffic: its own chunk, fetched once the scene is up.
+// The city and the traffic: chunks of their own, fetched once the scene is up.
+const City = lazy(() => import('./city/City'));
 const Traffic = lazy(() => import('./traffic/Traffic'));
 
 /** The road, the city and the rain: hidden while the intro's car park is showing. */
@@ -147,7 +149,7 @@ function Probe() {
   }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
-    if (golden.current && $cabinReady.get() && $cockpitReady.get() && $introReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+    if (golden.current && $cabinReady.get() && $cockpitReady.get() && $introReady.get() && cityLive.ready && traffic.ready && ++frames.current === GOLDEN_SETTLE_FRAMES) {
       document.documentElement.dataset.golden = 'ready';
     }
   });
@@ -172,7 +174,9 @@ export default function DriveCanvas() {
       <NightLighting />
       <World>
         <Treadmill />
-        <City />
+        <Suspense fallback={null}>
+          <City />
+        </Suspense>
         <Suspense fallback={null}>
           <Traffic />
         </Suspense>

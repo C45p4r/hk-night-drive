@@ -9,7 +9,7 @@
 import { useFrame } from '@react-three/fiber';
 import { Color, Matrix4, Vector3 } from 'three/webgpu';
 import { car, flasherOn } from '../car';
-import { liveSigns } from '../city/City';
+import { liveSigns } from '../city/live';
 import { pointAt } from '../road/centreline';
 import { gantriesBetween, laneCentre, LANES } from '../road/layout';
 import { lampFalloff } from '../road/lamps';

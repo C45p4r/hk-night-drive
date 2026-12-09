@@ -28,7 +28,11 @@ export type Vehicle = {
   indicator: number;
 };
 
-export const traffic = { vehicles: [] as Vehicle[] };
+export const traffic = {
+  vehicles: [] as Vehicle[],
+  /** The traffic chunk is in and has placed what golden frames need. */
+  ready: false,
+};
 
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 

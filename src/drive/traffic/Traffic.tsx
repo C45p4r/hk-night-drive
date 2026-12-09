@@ -321,6 +321,7 @@ export default function Traffic() {
       for (const look of st.looks.values()) for (const m of look.own) m.dispose();
       st.looks.clear();
       traffic.vehicles.length = 0;
+      traffic.ready = false;
       for (const m of shared.all) m.dispose();
       for (const pieces of shared.pieces.values()) for (const g of Object.values(pieces)) (g as BufferGeometry | undefined)?.dispose();
     },
@@ -393,6 +394,8 @@ export default function Traffic() {
       }
       for (const v of traffic.vehicles) stepVehicle(v, dt, time, st.lastChange);
     }
+
+    traffic.ready = true;
 
     // Leave the stretch around the car, and free what's left behind.
     for (let i = traffic.vehicles.length - 1; i >= 0; i--) {

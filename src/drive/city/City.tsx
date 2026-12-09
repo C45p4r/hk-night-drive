@@ -20,6 +20,7 @@ import { buildSignAtlas, signMaterial } from './signs';
 import type { SignLight } from './kit';
 import { buildSkyline, type CityMaterials } from './skyline';
 import { city, farFromEye } from './sky';
+import { cityLive } from './live';
 import { buildShoreChunk, SHORE_CHUNK } from './shore';
 
 const BEHIND = 1;
@@ -32,10 +33,6 @@ type Tile = { k: number; group: Group; world: Matrix4; signs: SignLight[] };
 
 const live = new Map<number, Tile>();
 
-/** The signs beside the road right now, in world space, as light sources (for the cabin's spill). */
-export function* liveSigns(): Generator<SignLight> {
-  for (const t of live.values()) yield* t.signs;
-}
 
 const shore = new Map<number, Tile>();
 
@@ -64,11 +61,12 @@ function freeTile(t: Tile, from = live) {
   for (const o of t.group.children) if (o instanceof Mesh) o.geometry.dispose();
   t.group.removeFromParent();
   from.delete(t.k);
+  if (from === live) cityLive.signs.delete(t.k);
 }
 
 const farWorld = new Matrix4();
 
-export function City() {
+export default function City() {
   const root = useRef<Group>(null);
   const tiles = useRef(live);
   const scene = useMemo(() => {
@@ -82,6 +80,7 @@ export function City() {
       for (const t of tiles.current.values()) freeTile(t);
       tiles.current.clear();
       for (const t of [...shore.values()]) freeTile(t, shore);
+      cityLive.ready = false;
       scene.far.traverse((o) => {
         if (!(o instanceof Mesh)) return;
         o.geometry.dispose();
@@ -125,6 +124,7 @@ export function City() {
       if (tiles.current.has(k)) continue;
       const tile = makeTile(k, scene.atlas, scene.materials);
       tiles.current.set(k, tile);
+      cityLive.signs.set(k, tile.signs);
       group.add(tile.group);
       budget--;
     }
@@ -142,6 +142,7 @@ export function City() {
       shoreBudget--;
     }
 
+    cityLive.ready = true;
     for (const tile of [...tiles.current.values(), ...shore.values()]) {
       tile.group.matrix.multiplyMatrices(drive.worldToEye, tile.world);
       tile.group.matrixWorldNeedsUpdate = true;
