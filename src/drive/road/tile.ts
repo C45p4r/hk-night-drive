@@ -9,6 +9,7 @@ import { lampLight, type LampHead } from './lamps';
 import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type LampStyle, type Sequence } from './dressing';
 import { edges, LANE, laneCentre, LANES, laybyWidth, LOOP, MARGIN, MARKING, SLIP_LANES, slipDrop, slipLine, slipShift, SPLIT } from './layout';
 import type { RoadMaterial } from './materials';
+import type { Post } from '../signs/roadside';
 
 const STEP = 2;
 const DECK = 1.2;
@@ -169,7 +170,7 @@ function spans(sA: number, sB: number, test: (s: number) => boolean): [number, n
 
 export type TileGeometry = Partial<Record<RoadMaterial, BufferGeometry>>;
 
-export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
+export function buildTile(k: number, toLocal: Matrix4, posts: readonly Post[] = []): TileGeometry {
   const s0 = k * TILE;
   const s1 = s0 + TILE;
   const by: Partial<Record<RoadMaterial, Builder>> = {};
@@ -323,6 +324,9 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
     const head = style.out ? 'dark' : style.sodium ? 'sodium' : 'led';
     b(head).box(s, x, y, boxAt(inward * (arm - 0.2), height - 0.2, 0, 0.7, 0.12, 0.3, style.lean));
   }
+
+  // Posts for the roadside signs (signs/roadside.ts).
+  for (const p of posts) b('steel').box(p.s, p.x, p.y0, boxAt(0, (p.y1 - p.y0) / 2, 0, p.size, p.y1 - p.y0, p.size));
 
   // Lamp light baked onto everything the lamps can light (not the glowing heads themselves).
   const light = lampLight(lampHeads(s0, s1));

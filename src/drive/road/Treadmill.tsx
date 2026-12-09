@@ -12,6 +12,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Group, Matrix4, Mesh } from 'three/webgpu';
 import { drive } from '../sim';
 import { buildGantries, disposeGantries, gantryKey, type Gantries } from '../signs/gantry';
+import { buildJti, buildRoadsideAtlas, disposeJti, jtisBetween, roadsideMaterial, roadsideSigns, type RoadsideAtlas } from '../signs/roadside';
+import type { MeshBasicMaterial } from 'three/webgpu';
 import { matrixAt, releaseTilesBefore, TILE } from './centreline';
 import { exitIndex } from './exits';
 import { gantriesBetween } from './layout';
@@ -27,13 +29,24 @@ const AHEAD = 5;
 
 type Tile = { k: number; group: Group; world: Matrix4 };
 
-function makeTile(k: number, gantries: Gantries): Tile {
+type Kit = { gantries: Gantries; atlas: RoadsideAtlas; signs: MeshBasicMaterial };
+
+function makeTile(k: number, kit: Kit): Tile {
+  const { gantries } = kit;
   const world = matrixAt(k * TILE, 0, 0);
   const toLocal = world.clone().invert();
   const group = new Group();
   group.name = `road-tile-${k}`;
   group.matrixAutoUpdate = false;
-  const geometry = buildTile(k, toLocal);
+  const roadside = roadsideSigns(k * TILE, (k + 1) * TILE, toLocal, kit.atlas);
+  const geometry = buildTile(k, toLocal, roadside.posts);
+  if (roadside.faces) {
+    const mesh = new Mesh(roadside.faces, kit.signs);
+    mesh.name = 'roadside-signs';
+    mesh.matrixAutoUpdate = false;
+    mesh.layers.enable(REFLECT);
+    group.add(mesh);
+  }
   for (const [m, g] of Object.entries(geometry) as [RoadMaterial, NonNullable<(typeof geometry)[RoadMaterial]>][]) {
     const mesh = new Mesh(g, roadMat[m]);
     mesh.name = m;
@@ -49,6 +62,21 @@ function makeTile(k: number, gantries: Gantries): Tile {
     g.traverse((o) => o.layers.enable(REFLECT));
     group.add(g);
   }
+  // The journey time indicator, in the loops that have one.
+  for (const js of jtisBetween(k * TILE, (k + 1) * TILE)) {
+    const j = buildJti(js);
+    j.updateMatrixWorld(true);
+    j.matrix.copy(toLocal).multiply(matrixAt(js, 0, 0));
+    j.matrixAutoUpdate = false;
+    j.traverse((o) => {
+      o.layers.enable(REFLECT);
+      if (o !== j) {
+        o.updateMatrix();
+        o.matrixAutoUpdate = false;
+      }
+    });
+    group.add(j);
+  }
   return { k, group, world };
 }
 
@@ -56,21 +84,27 @@ function freeTile(t: Tile) {
   t.group.traverse((o) => {
     if (o instanceof Mesh && o.parent === t.group) o.geometry.dispose();
   });
+  for (const o of t.group.children) if (o.name === 'jti') disposeJti(o as Group);
   t.group.removeFromParent();
 }
 
 export function Treadmill() {
   const root = useRef<Group>(null);
   const tiles = useRef(new Map<number, Tile>());
-  const gantries = useMemo(() => buildGantries(), []);
+  const kit = useMemo<Kit>(() => {
+    const atlas = buildRoadsideAtlas();
+    return { gantries: buildGantries(), atlas, signs: roadsideMaterial(atlas) };
+  }, []);
 
   useEffect(
     () => () => {
       for (const t of tiles.current.values()) freeTile(t);
       tiles.current.clear();
-      disposeGantries(gantries);
+      disposeGantries(kit.gantries);
+      kit.atlas.texture.dispose();
+      kit.signs.dispose();
     },
-    [gantries],
+    [kit],
   );
 
   useFrame(() => {
@@ -91,7 +125,7 @@ export function Treadmill() {
     let budget = tiles.current.has(here) ? 1 : Infinity;
     for (let k = first; k <= last && budget > 0; k++) {
       if (tiles.current.has(k)) continue;
-      const t = makeTile(k, gantries);
+      const t = makeTile(k, kit);
       tiles.current.set(k, t);
       group.add(t.group);
       budget--;

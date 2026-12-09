@@ -38,6 +38,7 @@ OUT = ROOT / "public" / "fonts"
 SCANNED = [
     ROOT / "src" / "drive" / "city" / "words.ts",
     ROOT / "src" / "drive" / "road" / "exits.ts",
+    ROOT / "src" / "drive" / "signs" / "roadside.ts",
     ROOT / "src" / "drive" / "intro" / "carpark.ts",
 ]
 LATIN = (
