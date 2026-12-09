@@ -1,7 +1,9 @@
 /**
  * The city: blocks beside the road, built per road tile like the road itself
- * (one tile behind, ten ahead, so towers stand a kilometre out), and the far
- * skyline, harbour and sky in the far frame that rides with the car (far.ts).
+ * (one tile behind, ten ahead, so towers stand a kilometre out); the Kowloon shore
+ * across the harbour, built in longer chunks that stand still in the world, so it
+ * moves with real parallax (shore.ts); and the far skyline, harbour and sky in the
+ * far frame that rides with the car (far.ts).
  * All of it shows in the wet road (the REFLECT layer) except the sky.
  */
 import { useFrame } from '@react-three/fiber';
@@ -18,9 +20,13 @@ import { buildSignAtlas, signMaterial } from './signs';
 import type { SignLight } from './kit';
 import { buildSkyline, type CityMaterials } from './skyline';
 import { city, farFromEye } from './sky';
+import { buildShoreChunk, SHORE_CHUNK } from './shore';
 
 const BEHIND = 1;
 const AHEAD = 10;
+/** Shore chunks kept, behind and ahead: the shore shows from about a kilometre back to eight ahead. */
+const SHORE_BEHIND = 3;
+const SHORE_AHEAD = 20;
 
 type Tile = { k: number; group: Group; world: Matrix4; signs: SignLight[] };
 
@@ -31,12 +37,14 @@ export function* liveSigns(): Generator<SignLight> {
   for (const t of live.values()) yield* t.signs;
 }
 
-function makeTile(k: number, atlas: ReturnType<typeof buildSignAtlas>, materials: CityMaterials): Tile {
-  const world = matrixAt(k * TILE, 0, 0);
+const shore = new Map<number, Tile>();
+
+function makeTile(k: number, atlas: ReturnType<typeof buildSignAtlas>, materials: CityMaterials, kind: 'tile' | 'shore' = 'tile'): Tile {
+  const world = matrixAt(k * (kind === 'tile' ? TILE : SHORE_CHUNK), 0, 0);
   const group = new Group();
-  group.name = `city-tile-${k}`;
+  group.name = `city-${kind}-${k}`;
   group.matrixAutoUpdate = false;
-  const built = buildCityTile(k, world.clone().invert(), atlas);
+  const built = kind === 'tile' ? buildCityTile(k, world.clone().invert(), atlas) : buildShoreChunk(k, world.clone().invert(), atlas);
   for (const [geometry, material] of [
     [built.facades, materials.facade],
     [built.signs, materials.signs],
@@ -52,10 +60,10 @@ function makeTile(k: number, atlas: ReturnType<typeof buildSignAtlas>, materials
   return { k, group, world, signs };
 }
 
-function freeTile(t: Tile) {
+function freeTile(t: Tile, from = live) {
   for (const o of t.group.children) if (o instanceof Mesh) o.geometry.dispose();
   t.group.removeFromParent();
-  live.delete(t.k);
+  from.delete(t.k);
 }
 
 const farWorld = new Matrix4();
@@ -73,6 +81,7 @@ export function City() {
     () => () => {
       for (const t of tiles.current.values()) freeTile(t);
       tiles.current.clear();
+      for (const t of [...shore.values()]) freeTile(t, shore);
       scene.far.traverse((o) => {
         if (!(o instanceof Mesh)) return;
         o.geometry.dispose();
@@ -119,7 +128,21 @@ export function City() {
       group.add(tile.group);
       budget--;
     }
-    for (const tile of tiles.current.values()) {
+    // The shore: the same, in longer chunks, one a frame (they're the heavier build) once the first set is in.
+    const shoreHere = Math.floor(drive.s / SHORE_CHUNK);
+    const sFirst = Math.max(0, shoreHere - SHORE_BEHIND);
+    const sLast = shoreHere + SHORE_AHEAD;
+    for (const [k, chunk] of shore) if (k < sFirst || k > sLast) freeTile(chunk, shore);
+    let shoreBudget = shore.size ? 1 : Infinity;
+    for (let k = sFirst; k <= sLast && shoreBudget > 0; k++) {
+      if (shore.has(k)) continue;
+      const chunk = makeTile(k, scene.atlas, scene.materials, 'shore');
+      shore.set(k, chunk);
+      group.add(chunk.group);
+      shoreBudget--;
+    }
+
+    for (const tile of [...tiles.current.values(), ...shore.values()]) {
       tile.group.matrix.multiplyMatrices(drive.worldToEye, tile.world);
       tile.group.matrixWorldNeedsUpdate = true;
     }

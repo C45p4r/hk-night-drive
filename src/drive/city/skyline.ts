@@ -6,8 +6,8 @@
  *   a few much taller ones (plain, so not any real building), with the dark ridge
  *   of the Peak behind.
  * - Wan Chai and Causeway Bay ahead left, 1.3–3.2 km, mostly housing.
- * - The Kowloon shore across the harbour, ahead right, with LED crowns, the odd
- *   LED facade and big rooftop signs facing the water, and its hills behind.
+ * - The Kowloon hills and the tallest West Kowloon towers, far out ahead right
+ *   (the shore itself stands still in the world, with real parallax: shore.ts).
  * - The sky dome and a dark harbour under it all.
  *
  * Azimuth is measured from straight ahead, positive to the right.
@@ -46,21 +46,6 @@ type District = {
 const DISTRICTS: readonly District[] = [
   { stream: 'central', count: 170, azimuth: [-0.58, 0.2], range: () => [2900, 5200], kits: CENTRAL_KITS, lightSize: 4.5, roofSigns: 0.05 },
   { stream: 'wan-chai', count: 120, azimuth: [-1.1, -0.38], range: () => [1300, 3200], kits: FAR_KITS, lightSize: 4, roofSigns: 0.06 },
-  {
-    stream: 'kowloon',
-    count: 240,
-    azimuth: [0.12, 1.05],
-    // The shore runs about 1.3 km to the right of the road; the city goes 2.5 km inland (less far out west).
-    range: (a) => {
-      const shore = Math.min(6200, 1300 / Math.sin(a));
-      return [shore, Math.min(8400, shore + 2500)];
-    },
-    kits: FAR_KITS,
-    lightSize: 4.5,
-    roofSigns: 0.22,
-    // Most of it ahead right, where the windscreen sees it, not behind the pillar.
-    bias: 1.7,
-  },
 ];
 
 function district(w: CityWriter, d: District) {
