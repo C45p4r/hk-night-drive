@@ -15,7 +15,7 @@
 import { car, clockText, START_UP, startPhase, STATIONS } from '../car';
 import { SIGN_LATIN } from '../fonts';
 import { exitAt } from '../road/exits';
-import { edges, GANTRY_S, gantryAhead, LANE, LANES, LAYBY_PULL, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, SLIP_LANES, slipShift } from '../road/layout';
+import { edges, gantriesBetween, gantryAhead, LANE, LANES, LAYBY_PULL, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, SLIP_LANES, slipShift } from '../road/layout';
 import { bayAt, drive, laneAt } from '../sim';
 import type { Display } from './screens';
 
@@ -151,16 +151,18 @@ function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number,
   }
   c.setLineDash([]);
 
-  // The gantry and the lay-by pin, in each loop in view.
+  // The gantries and the lay-by pin, in each loop in view.
   const loopBase = Math.floor(drive.s / LOOP) * LOOP;
-  for (const base of [loopBase - LOOP, loopBase, loopBase + LOOP]) {
-    const g = sy(base + GANTRY_S);
+  for (const { s: gs } of gantriesBetween(loopBase - LOOP, loopBase + 2 * LOOP)) {
+    const g = sy(gs);
     if (g > y0 - 10 && g < y0 + h + 10) {
       c.fillStyle = '#d9dde6';
       c.fillRect(sx(laneCentre(1) - LANE / 2) - 4, g - 1.5, sx(laneCentre(LANES) + LANE / 2) - sx(laneCentre(1) - LANE / 2) + 8, 3);
       c.fillStyle = C.gantry;
       for (let lane = 1; lane <= LANES; lane++) c.fillRect(sx(laneCentre(lane)) - kx * 1.4, g - 6, kx * 2.8, 5);
     }
+  }
+  for (const base of [loopBase - LOOP, loopBase, loopBase + LOOP]) {
     const ly = sy(base + LAYBY_S);
     if (ly < y0 - 20 || ly > y0 + h + 20) continue;
     const x = sx(laneCentre(1) + slipShift(base + LAYBY_S) - LAYBY_PULL);

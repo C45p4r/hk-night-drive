@@ -4,17 +4,17 @@
  * front. Every frame each tile is placed relative to the driver's eye on the CPU in
  * double precision, so nothing drifts however long the drive runs.
  *
- * The gantry repeats every loop as a real 3D object inside the tile that holds it,
+ * The gantries (four a loop) are real 3D objects inside the tiles that hold them,
  * signed for that loop's exit (road/exits.ts).
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Group, Matrix4, Mesh } from 'three/webgpu';
 import { drive } from '../sim';
-import { buildGantries, disposeGantries } from '../signs/gantry';
+import { buildGantries, disposeGantries, gantryKey, type Gantries } from '../signs/gantry';
 import { matrixAt, releaseTilesBefore, TILE } from './centreline';
 import { exitIndex } from './exits';
-import { GANTRY_S, LOOP } from './layout';
+import { gantriesBetween } from './layout';
 import { roadMat, type RoadMaterial } from './materials';
 import { buildTile } from './tile';
 import { REFLECT } from '../look/wet';
@@ -27,7 +27,7 @@ const AHEAD = 5;
 
 type Tile = { k: number; group: Group; world: Matrix4 };
 
-function makeTile(k: number, gantries: Group[]): Tile {
+function makeTile(k: number, gantries: Gantries): Tile {
   const world = matrixAt(k * TILE, 0, 0);
   const toLocal = world.clone().invert();
   const group = new Group();
@@ -41,11 +41,9 @@ function makeTile(k: number, gantries: Group[]): Tile {
     if (REFLECTS.has(m)) mesh.layers.enable(REFLECT);
     group.add(mesh);
   }
-  // The gantry, if this tile holds one.
-  const loopStart = Math.floor((k * TILE) / LOOP) * LOOP;
-  const gs = loopStart + GANTRY_S;
-  if (gs >= k * TILE && gs < (k + 1) * TILE) {
-    const g = gantries[exitIndex(gs)].clone();
+  // The gantries this tile holds.
+  for (const { s: gs, kind } of gantriesBetween(k * TILE, (k + 1) * TILE)) {
+    const g = gantries.get(gantryKey(exitIndex(gs), kind))!.clone();
     g.matrix.copy(toLocal).multiply(matrixAt(gs, 0, 0));
     g.matrixAutoUpdate = false;
     g.traverse((o) => o.layers.enable(REFLECT));

@@ -11,7 +11,7 @@ import { Color, Matrix4, Vector3 } from 'three/webgpu';
 import { car, flasherOn } from '../car';
 import { liveSigns } from '../city/City';
 import { pointAt } from '../road/centreline';
-import { GANTRY_S, laneCentre, LANES, LOOP } from '../road/layout';
+import { gantriesBetween, laneCentre, LANES } from '../road/layout';
 import { lampFalloff } from '../road/lamps';
 import { lamps } from '../road/materials';
 import { lampHeads } from '../road/tile';
@@ -108,11 +108,8 @@ export function Spill() {
     }
     for (const c of best(signList, 2)) chosen.push(c);
 
-    // The gantry's panels, while ahead.
-    const loopStart = Math.floor(drive.s / LOOP) * LOOP;
-    for (const gs of [loopStart + GANTRY_S, loopStart + LOOP + GANTRY_S]) {
-      const ahead = gs - drive.s;
-      if (ahead < -5 || ahead > 150) continue;
+    // The next gantry's panels, while ahead.
+    for (const { s: gs } of gantriesBetween(drive.s - 5, drive.s + 150)) {
       pointAt(gs, (laneCentre(1) + laneCentre(LANES)) / 2, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
       const vis = visibility(eye);
       if (vis > 0) chosen.push({ p: eye.clone(), color: GANTRY_GREEN.clone().multiplyScalar(K.gantry * vis) });

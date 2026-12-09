@@ -1,13 +1,26 @@
 /**
- * One loop of the Island Eastern Corridor westbound, repeated every LOOP metres:
+ * One loop of the Island Eastern Corridor westbound, repeated every LOOP metres. Each
+ * loop is one exit, signed as TPDM Vol. 3 signs a single "lane drop" exit (Diagram
+ * 3.4.2.4 (i), 3.4.2.10, Tables 3.2.4.1–2), all on gantries:
  *
- *    0 ─────────── 330 ──── 380 ───────── 470 ── 500 ────────── 580 ── 600
- *    four lanes    gantry   lane 1 diverges     slip road      rejoins
- *                           as the slip road     (lay-by)
+ *    0 ──── 170 ──────── 670 ──────── 1170 ───── 1380 ─ 1420 ─ 1470 ── 1485 ── 1580 ── 1600
+ *    four   AIS "1km"    ADS "500m"   FADS       lane 1   DS     apart   lay-by  rejoined
+ *    lanes  (info sign)  (advance)    (final)    diverges (back of nose)
+ *
+ * - AIS, the advance information sign: 500 m before the ADS on a four-lane, 70 km/h
+ *   road (Table 3.2.4.2), so 1 km before the FADS. Same format as the ADS (3.3.2.1).
+ * - ADS, the advance direction sign: about 500 m ahead of the FADS, showing only the
+ *   lane being dropped, with "500m" (3.3.3.5, Diagram 3.3.3.2 (i)).
+ * - FADS, the final advance direction sign: 200–300 m upstream of the DS, the exit
+ *   panel split from the mainline's (3.3.4.6, Diagram 3.3.4.2).
+ * - DS, the direction sign, at the back of the nose (3.4.2.10).
+ *
+ * Countdown markers (TS 605–607) are left out on purpose: they "should not be used
+ * for lane drop situations" (2.3.4.9).
  *
  * The real road has four lanes each way between Causeway Bay and Taikoo Shing
  * (docs/refs/README.md). Traffic keeps left, so exits leave from the left: lane 1 is
- * the exit lane, which peels off as the slip road after the gantry, and lanes 2–4 are
+ * the exit lane, which peels off as the slip road after the FADS, and lanes 2–4 are
  * the mainline, Route 4 to Central. The slip road drops slightly, passes a lay-by and
  * comes back as the next loop's lane 1, so each loop stands for one exit and the
  * entry after it (road/exits.ts says which).
@@ -19,8 +32,19 @@
  * 70 km/h trunk road; the clauses are cited beside each value, all kept here.
  */
 
-export const LOOP = 600;
-export const GANTRY_S = 330;
+export const LOOP = 1600;
+/** The final advance direction sign (FADS): the gantry the golden frames measure from. */
+export const GANTRY_S = 1170;
+
+export type GantryKind = 'ais' | 'ads' | 'fads' | 'ds';
+
+/** Every gantry in a loop, in loop metres, with the distance legend the AIS and ADS carry. */
+export const GANTRIES: readonly { s: number; kind: GantryKind; distance?: string }[] = [
+  { s: GANTRY_S - 1000, kind: 'ais', distance: '1km' },
+  { s: GANTRY_S - 500, kind: 'ads', distance: '500m' },
+  { s: GANTRY_S, kind: 'fads' },
+  { s: GANTRY_S + 250, kind: 'ds' },
+];
 
 /** Lanes across the road, numbered from the left. */
 export const LANES = 4;
@@ -82,28 +106,27 @@ export const MARKING = {
 /** The slip road's split and rejoin, in loop metres. */
 export const SPLIT = {
   /**
-   * The lane 1 / 2 line becomes the lane-drop line here. On the real road it starts
-   * ahead of the advance signs, about a kilometre out; the loop is shorter, so it
-   * starts 150 m before the gantry.
+   * The lane 1 / 2 line becomes the lane-drop line RM 1143 here, at the ADS: TPDM lets
+   * it run from the FADS "up to advance direction sign" (Diagram 3.4.2.4, note 2).
    */
-  dropFrom: GANTRY_S - 150,
+  dropFrom: GANTRY_S - 500,
   /**
    * No lane changes across the lane 1 / 2 line from here: it's double white lines up
    * to the split, and the exit lane is committed to the slip road. (TPDM wants them
-   * to start at least 100 m after an advance direction sign, 3.4.2.27; the loop puts
-   * the one gantry here.)
+   * to start at least 100 m after an advance direction sign, 3.4.2.27: the ADS is 500 m
+   * back.)
    */
   solidFrom: GANTRY_S,
   /** The exit lane starts to diverge. */
-  divergeFrom: 380,
+  divergeFrom: GANTRY_S + 210,
   /** …and are fully apart. */
-  divergeTo: 470,
+  divergeTo: GANTRY_S + 300,
   /** The slip road starts to come back. */
-  mergeFrom: 500,
+  mergeFrom: GANTRY_S + 330,
   /** …and has rejoined. */
-  mergeTo: 580,
+  mergeTo: GANTRY_S + 410,
   /** Lane changes across it are allowed again from here (it's a warning line after the merge). */
-  solidTo: 595,
+  solidTo: GANTRY_S + 425,
   /** Lateral separation when fully apart (m), and how far the slip road drops. */
   separation: 7,
   drop: 1.1,
@@ -119,7 +142,7 @@ export const SPLIT = {
  * TPDM Vol. 3 5.4.2.20–23, Table 5.4.2.6), its outer side with the edge line RM 1109.
  * The size is a judgement (no expressway lay-by is drawn in the TPDM).
  */
-export const LAYBY = { s: 485, length: 30, taper: 15, width: 3 } as const;
+export const LAYBY = { s: GANTRY_S + 315, length: 30, taper: 15, width: 3 } as const;
 export const LAYBY_S = LAYBY.s;
 /** How far left of lane 1's centre a car parked in the lay-by sits (m): the bay's centre. */
 export const LAYBY_PULL = (LANE + LAYBY.width) / 2;
@@ -224,7 +247,19 @@ export function edges(s: number) {
   };
 }
 
-/** Distance to the next gantry ahead (m), wrapping into the next loop. */
+/** Absolute positions of the gantries within [from, to), with their kinds. */
+export function gantriesBetween(from: number, to: number): { s: number; kind: GantryKind; distance?: string }[] {
+  const out: { s: number; kind: GantryKind; distance?: string }[] = [];
+  for (let k = Math.floor(from / LOOP) - 1; k * LOOP < to; k++) {
+    for (const g of GANTRIES) {
+      const s = k * LOOP + g.s;
+      if (s >= from && s < to) out.push({ ...g, s });
+    }
+  }
+  return out;
+}
+
+/** Distance to the next FADS ahead (m), wrapping into the next loop. */
 export function gantryAhead(s: number): number {
   const l = loopS(s);
   return l <= GANTRY_S ? GANTRY_S - l : LOOP - l + GANTRY_S;

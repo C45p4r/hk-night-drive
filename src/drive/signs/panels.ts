@@ -5,7 +5,9 @@
  * down arrow over each lane the panel stands over.
  *
  * A panel spans one or more lanes: over the exit lane, the exit's destinations (up
- * to two, long English names wrapping); over the mainline, Route 4 to Central.
+ * to two, long English names wrapping); over the mainline, Route 4 to Central. The
+ * advance signs (AIS, ADS) carry a distance beside the lane's arrow, as TPDM Vol. 3
+ * Diagram 3.3.3.2 (i) draws it ("500m", bottom left).
  *
  * Fonts: "Inter Sign" stands in for the Transport face (Inter with its tailed l)
  * and "Noto Sans TC Sign" for the Chinese; both are self-hosted OFL subsets (fonts.ts).
@@ -31,6 +33,8 @@ export type PanelSpec = {
   destinations: readonly Destination[];
   /** Lanes the panel stands over, each with a down arrow. */
   lanes: number;
+  /** Distance legend left of the arrow on an advance sign ("1km", "500m"). */
+  distance?: string;
 };
 
 /** Width of a panel over `lanes` lanes (m). */
@@ -192,6 +196,15 @@ export function drawPanel(spec: PanelSpec): HTMLCanvasElement {
   // A down arrow over the centre of each lane.
   for (let i = 0; i < spec.lanes; i++) {
     downArrow(c, ((i + 0.5) * LANE - PANEL.gap / 2) * PX, ARROW_TOP, ARROW_BOTTOM);
+  }
+  // The distance, in the arrow band left of the (first) arrow.
+  if (spec.distance) {
+    const arrowLeft = (0.5 * LANE - PANEL.gap / 2) * PX - 48;
+    const size = fitSize(c, spec.distance, latin, 84, 50, arrowLeft - INSET - 12);
+    c.font = latin(size);
+    c.textAlign = 'right';
+    c.textBaseline = 'alphabetic';
+    c.fillText(spec.distance, arrowLeft - 12, ARROW_BOTTOM - 6);
   }
   return canvas;
 }

@@ -6,7 +6,7 @@
  * - 1: the car park intro, standing about 35° off the car's front-left corner before
  *   the first click (the intro holds still, its tubes unflickering)
  * - 2: start-up, mid needle sweep, pulled over at the lay-by
- * - 3: cruising in autopilot's lane (lane 2), gantry 150 m ahead (the T_12831 overlay frame)
+ * - 3: cruising in autopilot's lane (lane 2), the final advance gantry (FADS) 150 m ahead (the T_12831 overlay frame)
  * - 3b: the same, 40 m from the gantry so its panels read
  * - 4: halfway through a lane change on the mainline (lane 2 to 3), 80 m before the gantry
  * - 5: pulled over at the lay-by, About this drive open on the HUD (open `/?golden=5#about`)
