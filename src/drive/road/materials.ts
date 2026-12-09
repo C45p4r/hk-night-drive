@@ -41,6 +41,13 @@ const glow = (hex: string) => {
   return m;
 };
 
+/** Clear acrylic noise-barrier panels: mostly see-through, catching the lamps. */
+const acrylic = () => {
+  const m = new MeshStandardNodeMaterial({ color: new Color('#9fb4b8'), roughness: 0.25, metalness: 0, side: DoubleSide, transparent: true, opacity: 0.16, depthWrite: false });
+  m.emissiveNode = materialColor.mul(lampLight).mul(0.6);
+  return m;
+};
+
 export const roadMat = {
   asphalt: wetLit('#2e2f35', 1),
   marking: wetLit('#c9c9c2', 0.5),
@@ -50,6 +57,10 @@ export const roadMat = {
   steel: lit('#5d6067', 0.7),
   dark: lit('#141418'),
   cushion: lit('#c99a12', 0.8),
+  barrier: lit('#55585d', 0.85),
+  acrylic: acrylic(),
+  planter: lit('#4a4a4c'),
+  leaf: lit('#1f3a22', 0.9),
   sodium: glow('#ffb05a'),
   led: glow('#e4ecff'),
 };

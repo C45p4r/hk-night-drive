@@ -267,7 +267,7 @@ export function roadsideSigns(s0: number, s1: number, toLocal: Matrix4, atlas: R
     // The main sign at each whole kilometre, facing traffic on the nearside parapet.
     const main = atlas.main.get(t);
     if (main) {
-      const x = LEFT.foot(s) - 0.45;
+      const x = LEFT.foot(s) - 0.28;
       const base = LEFT.base(s);
       w.face(s, x, base + 1.55, 0.85, 0.7, 'traffic', main);
       posts.push({ s: s + 0.03, x, y0: base + PARAPET_TOP, y1: base + 1.25, size: 0.07 });
@@ -280,7 +280,7 @@ export function roadsideSigns(s0: number, s1: number, toLocal: Matrix4, atlas: R
       const s = k * LOOP + at + rng('speed-limit', `${k}:${i}`).range(-30, 30);
       if (s < s0 || s >= s1 || s < 0) return;
       for (const side of [LEFT, RIGHT]) {
-        const x = side.foot(s) + side.outward * 0.45;
+        const x = side.foot(s) + side.outward * 0.28;
         const base = side.base(s);
         w.face(s, x, base + PARAPET_TOP + 1.55, 0.75, 0.75, 'traffic', atlas.speed);
         posts.push({ s: s + 0.03, x, y0: base + PARAPET_TOP, y1: base + PARAPET_TOP + 1.3, size: 0.08 });

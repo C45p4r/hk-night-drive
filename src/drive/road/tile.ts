@@ -10,6 +10,7 @@ import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type La
 import { edges, LANE, laneCentre, LANES, laybyWidth, LOOP, MARGIN, MARKING, SLIP_LANES, slipDrop, slipLine, slipShift, SPLIT } from './layout';
 import type { RoadMaterial } from './materials';
 import type { Post } from '../signs/roadside';
+import { buildFurniture } from './furniture';
 
 const STEP = 2;
 const DECK = 1.2;
@@ -324,6 +325,9 @@ export function buildTile(k: number, toLocal: Matrix4, posts: readonly Post[] = 
     const head = style.out ? 'dark' : style.sodium ? 'sodium' : 'led';
     b(head).box(s, x, y, boxAt(inward * (arm - 0.2), height - 0.2, 0, 0.7, 0.12, 0.3, style.lean));
   }
+
+  // Noise barriers, planters, CCTV.
+  buildFurniture(b, s0, s1);
 
   // Posts for the roadside signs (signs/roadside.ts).
   for (const p of posts) b('steel').box(p.s, p.x, p.y0, boxAt(0, (p.y1 - p.y0) / 2, 0, p.size, p.y1 - p.y0, p.size));

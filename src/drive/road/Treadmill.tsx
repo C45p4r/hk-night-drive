@@ -22,7 +22,7 @@ import { buildTile } from './tile';
 import { REFLECT } from '../look/wet';
 
 /** What shows in the wet road: the bright and the tall, not the road surface itself. */
-const REFLECTS = new Set<RoadMaterial>(['sodium', 'led', 'concrete', 'steel', 'cushion']);
+const REFLECTS = new Set<RoadMaterial>(['sodium', 'led', 'concrete', 'steel', 'cushion', 'barrier']);
 
 const BEHIND = 1;
 const AHEAD = 5;
