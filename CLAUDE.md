@@ -63,44 +63,34 @@ Done:
 - M1 greybox drive (2026-12-03).
 - M2 look test (2026-12-03).
 - M3 the car: Blender cabin and exterior, live instruments and controls, start-up, car park intro, phone player (2026-12-04).
+- M4 standalone and the city loop: the portfolio removed, the real IEC layout with a 1.6 km loop and the TPDM lane-drop sign sequence, roadside furniture, the Kowloon shore, five traffic models (live on 2026-12-09).
 
-### Milestone 4: standalone, and the city loop
+### Milestone 5: polish and launch
 
-Status (2026-12-09): checkpoint 1 approved; checkpoints 2 and 3 built on `develop` and waiting for review. The loop is now 1.6 km so the full TPDM sign sequence fits.
+The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
-Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`. Start each checkpoint only when Caspar says so, and stop for his review at the end of each one, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items.
-
-1. **Standalone.**
-   - Remove the portfolio:
-     - the `/work`, `/notes`, `/cv`, `/about` and `/contact` pages;
-     - Keystatic, Markdoc and the content collections (the playlist becomes a data file);
-     - page state, page lanes and parking to open a page;
-     - the nav screen's page destinations, CV eject and music ducking for pages;
-     - the navigation tests;
-     - portfolio titles and meta.
-   - Real IEC layout: the mainline with the real lane count from references, and gantry and advance signs with real destinations. Exits peel off as scenery, and P or Space pulls over at a lay-by.
-   - The visor gets its props and the About this drive card. Lite mode is the poster plus that card.
-   - Base-path safe URLs throughout.
-   - Redefine golden frames 4 (mid lane change on the mainline) and 5 (pulled over in the lay-by, About this drive open).
-2. **The city loop.**
-   - City kit along the whole loop, not just the frame 3b view: a pool of IEC building types re-dressed from the seed.
-   - Harbour and Kowloon shore with real parallax.
-   - Roadside variety: noise barriers, planters, CCTV, emergency phones, chainage markers.
-   - The remaining TD signs: 1 km and 500 m advance signs, countdown markers, speed limit and a journey time indicator.
-3. **Traffic, and the end of M4.**
-   - Five generic unbadged models with tinted glass: a red taxi, an MPV, an EV saloon (with a police variant), a light van and a double-decker. They follow the brief's traffic rules.
-   - Pass the M4 acceptance checks.
+1. **Accessibility and SEO.**
+   - An accessibility pass against WCAG 2.1 AA (axe plus a manual keyboard and screen-reader walk) over the drive, Simple view, the intro, the visor, the About this drive dialog and the 404 page, with the findings fixed.
+   - SEO: canonical URL, Open Graph and Twitter card with a rendered social image (a frame of the drive, no people, nothing from the press photos), JSON-LD, `robots.txt` and a sitemap. Everything base-path safe.
+   - Fix any URLs that still aren't base-path safe.
+   - Measure first paint against its budget (under 150 KB, poster within 2 s).
+2. **Phones and tablets.**
+   - The portrait 3D layout from the brief (*Devices*): a wider FOV so the gantry fits, the footer shows only the cluster and the phone, autopilot only, the dialog full-screen. Lite stays the fallback.
+   - At least 30 fps on a mid-range phone, with automatic resolution drop; touch for the visor and controls.
+   - Golden frames at a phone size.
+3. **Launch.**
+   - The move to `c45p4r.dev/hk-night-drive`. It needs the separate portfolio at the root and Caspar in the Cloudflare dashboard, so plan it with him first.
+   - Pass the M5 acceptance checks.
 
 **Acceptance checks**
-- No portfolio page, link, title or text remains, and the old page URLs return the 404 page.
-- About this drive opens from the visor, by keyboard only and in Lite mode. Esc closes it and returns to the road.
-- Every new sign and marking follows TD standards with real destinations.
-- Golden frames at seed 1997, 1440×900, at the High and Medium tiers. Frame 3 still overlays T_12831 within roughly ±2% screen width.
-- 60 fps on an Apple-silicon laptop at the High tier, with no console errors.
-- The chunk needed to start driving stays under 400 KB gzip; the city kit and traffic load as their own chunks or as glTF assets.
-- Nothing human appears anywhere, including inside vehicles.
+- axe reports no serious or critical issues in any view. Every control works by keyboard alone, focus is always visible, and the dialog traps and returns focus.
+- The page has a canonical URL, social card, JSON-LD, robots and sitemap, all correct after a base-path change.
+- First paint is under 150 KB. The chunk needed to start driving stays under 400 KB gzip.
+- 60 fps on desktop at High, 30+ fps on a mid-range phone, no console errors.
+- Golden frames at seed 1997 still pass, and frame 3 still overlays T_12831.
+- Nothing human appears anywhere.
 
-**Out of scope for M4:** the portrait 3D layout for phones (phones stay on Lite), the actual move to `/hk-night-drive`, and v2 roads.
+**Out of scope for M5:** v2 roads and v2 traffic.
 
 ## Code layout
 
