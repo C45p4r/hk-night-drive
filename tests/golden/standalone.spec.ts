@@ -77,13 +77,14 @@ test('Simple view: the visor card opens About this drive over the poster', async
 });
 
 test('P pulls over at the lay-by; Esc drives on', async ({ page }) => {
-  test.setTimeout(90_000);
+  // The next lay-by can be most of a 1.6 km loop away: up to about 85 s at 70 km/h.
+  test.setTimeout(150_000);
   const errors = collectErrors(page);
   await page.goto(DRIVE);
   await driveLive(page);
   await page.keyboard.press('p');
   await expect.poll(() => page.evaluate(() => window.__drive!.car.pullOver)).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__drive!.sim.phase), { timeout: 60_000 }).toBe('parked');
+  await expect.poll(() => page.evaluate(() => window.__drive!.sim.phase), { timeout: 110_000 }).toBe('parked');
   const snap = await page.evaluate(() => window.__drive!.snapshot());
   expect(snap.lane).toBe(1);
   expect(snap.gear).toBe('P');

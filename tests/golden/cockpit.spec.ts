@@ -87,7 +87,8 @@ test('the drive-mode dial, EV, seat heater and climate panel answer clicks', asy
 });
 
 test('hazard pulls over and parks; POWER turns the car off and back on; D sets off', async ({ page }) => {
-  test.setTimeout(90_000);
+  // The next lay-by can be most of a 1.6 km loop away: up to about 85 s at 70 km/h.
+  test.setTimeout(150_000);
   const errors = collectErrors(page);
   await page.goto(DRIVE);
   await cockpitLive(page);
@@ -98,7 +99,7 @@ test('hazard pulls over and parks; POWER turns the car off and back on; D sets o
 
   await click(page, 'hazard-button');
   expect((await car(page)).hazard).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__drive!.sim.phase), { timeout: 45_000 }).toBe('parked');
+  await expect.poll(() => page.evaluate(() => window.__drive!.sim.phase), { timeout: 110_000 }).toBe('parked');
   await click(page, 'hazard-button');
 
   await click(page, 'power-button');
