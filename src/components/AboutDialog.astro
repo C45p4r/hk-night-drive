@@ -148,6 +148,11 @@ import playlist from '../data/playlist.json';
   .panel:target {
     display: flex;
   }
+  /* Shown that way it isn't in the top layer: it stays inside main's stacking context, under
+     the visor card and the view buttons, which would cover its Close link on a phone. */
+  :global(html:has(.panel:target:not([open])) :is(.visor, .controls)) {
+    visibility: hidden;
+  }
   .panel[open] {
     animation: panel-in 220ms ease-out;
   }
@@ -244,6 +249,8 @@ import playlist from '../data/playlist.json';
   .keys dt {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
     gap: 0.3em;
   }
   .keys dd {
