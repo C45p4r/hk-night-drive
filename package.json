@@ -12,7 +12,8 @@
     "preview": "astro build && wrangler dev",
     "deploy": "astro build && wrangler deploy",
     "astro": "astro",
-    "test:golden": "playwright test"
+    "test:golden": "playwright test",
+    "check:budgets": "node scripts/check-budgets.mjs"
   },
   "overrides": {
     "ws": "^8.23.1"
