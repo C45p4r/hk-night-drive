@@ -2,6 +2,7 @@
  * A frame-time recorder for the golden-frame tests and performance checks, exposed
  * as `window.__drive` everywhere except the production site.
  */
+import { traffic } from '../traffic/state';
 import { car } from '../car';
 import { $drive, $renderInfo } from '../state';
 import { lookHold } from '../look/clock';
@@ -65,6 +66,10 @@ declare global {
       press?: (name: string) => boolean;
       /** The sound's nodes, once it's on (audio/Sound.tsx), for level checks. */
       sound?: unknown;
+      /** The other vehicles (traffic/state.ts), live. */
+      traffic?: unknown;
+      /** Places a vehicle `ahead` metres from the car in `lane` (set by the traffic chunk once it's live). */
+      spawnVehicle?: (model: string, lane: number, ahead: number, police?: boolean, colour?: string) => void;
     };
   }
 }
@@ -83,6 +88,7 @@ export function installProbe() {
     holdLook: (seconds) => {
       lookHold.at = seconds;
     },
+    traffic,
     spill: () => spill.position.map((p, i) => ({ p: p.value.toArray(), c: spill.color[i].value.toArray() })),
   };
 }

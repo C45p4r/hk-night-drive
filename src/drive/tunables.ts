@@ -94,6 +94,12 @@ export const DEFAULTS = {
     /** How much low cloud (0 clear, 1 overcast). */
     clouds: 0.6,
   },
+  traffic: {
+    /** How many other vehicles share the road (1 is the brief's light night traffic; 0 none). */
+    density: 1,
+    /** How bright the tail and head lamps glow (above about 1 they bloom). */
+    lamps: 3,
+  },
   look: {
     /** Exposure before tone mapping. */
     exposure: 1,
@@ -183,6 +189,10 @@ export const RANGES: {
     haze: [0, 4, 0.01],
     skyGlow: [0, 3, 0.01],
     clouds: [0, 1, 0.01],
+  },
+  traffic: {
+    density: [0, 3, 0.05],
+    lamps: [0, 8, 0.1],
   },
   look: {
     exposure: [0.2, 3, 0.01],

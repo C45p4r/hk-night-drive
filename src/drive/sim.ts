@@ -24,6 +24,7 @@ import { canCrossSlipLine, GANTRY_S, gantryAhead, HOME_LANE, LANES, LAYBY_S, lan
 import { car, pace, startCar } from './car';
 import type { Gear, Lane, Phase } from './state';
 import { tune } from './tunables';
+import { CAR_LENGTH, laneBusy, leadIn } from './traffic/state';
 
 /** The driver's eye relative to the car's centre on the road: right-hand drive. */
 export const EYE_RIGHT = 0.37;
@@ -32,6 +33,12 @@ const PARK_LANE_LOCK = 40;
 /** The car pulls into the lay-by over this many metres before it stops, and out over these after it sets off. */
 const BAY_IN = 32;
 const BAY_OUT = 28;
+/** Room a lane change needs in the target lane, behind and ahead of the car (m). */
+const CLEAR_BEHIND = 14;
+const CLEAR_AHEAD = 12;
+/** Following: the gap kept at a standstill (m) and the time gap (s). */
+const GAP_MIN = 6;
+const HEADWAY = 1.6;
 
 export const drive = {
   s: LOOP + 40,
@@ -93,6 +100,8 @@ export function changeLane(dir: -1 | 1): boolean {
   if (drive.phase === 'exiting' && (target > SLIP_LANES || drive.parkS - drive.s < PARK_LANE_LOCK)) return false;
   const crosses = current <= SLIP_LANES ? target > SLIP_LANES : target <= SLIP_LANES;
   if (crosses && !canCrossSlipLine(drive.s, drive.v * tune.drive.laneChangeS)) return false;
+  // Never into a vehicle alongside, or just behind or ahead.
+  if (laneBusy(target, drive.s - CAR_LENGTH / 2 - CLEAR_BEHIND, drive.s + CAR_LENGTH / 2 + CLEAR_AHEAD)) return false;
   drive.from = current;
   drive.to = target;
   drive.duration = (tune.drive.laneChangeS * Math.max(0.5, Math.abs(target - current))) / Math.sqrt(pace());
@@ -164,6 +173,16 @@ export function step(dt: number) {
     drive.v += Math.max(-rate, Math.min(rate, target - drive.v));
   }
 
+  // Keep a safe distance behind the vehicle ahead in the lane (or lanes, mid-change).
+  if (drive.phase !== 'exiting') {
+    const l = laneAt();
+    const lead = leadIn(drive.s + CAR_LENGTH / 2, [Math.floor(l), Math.ceil(l), drive.to]);
+    if (lead) {
+      const safe = Math.max(0, lead.v + (lead.gap - GAP_MIN - HEADWAY * lead.v) / 2.5);
+      if (drive.v > safe) drive.v = Math.max(safe, drive.v - d.brake * 2 * dt);
+    }
+  }
+
   // Lane change progress.
   if (drive.from !== drive.to) {
     drive.t = Math.min(1, drive.t + dt / drive.duration);
@@ -172,8 +191,21 @@ export function step(dt: number) {
 
   // Autopilot heads back to its lane (or, pulling over, to the exit lane), one lane at a time, where allowed.
   const goal = car.pullOver ? 1 : HOME_LANE;
-  if (resumable && drive.autopilot && drive.from === drive.to && drive.to !== goal && drive.time - drive.lastLaneChange > 1.5) {
-    changeLane(drive.to < goal ? 1 : -1);
+  const cruising = d.autopilotKmh / 3.6;
+  const front = drive.s + CAR_LENGTH / 2;
+  const slowAhead = (lane: number, within: number) => {
+    const lead = leadIn(front, [lane]);
+    return !!lead && lead.gap < within && lead.v < cruising - 1.5;
+  };
+  if (resumable && drive.autopilot && drive.from === drive.to && drive.time - drive.lastLaneChange > 1.5) {
+    if (!car.pullOver && drive.to < LANES && drive.to > SLIP_LANES && slowAhead(drive.to, 45) && drive.time - drive.lastLaneChange > 3) {
+      // Overtake on the right.
+      changeLane(1);
+    } else if (drive.to !== goal) {
+      const next = drive.to + (drive.to < goal ? 1 : -1);
+      // Back left only once the lane there is clear of the slow vehicle being passed.
+      if (car.pullOver || !slowAhead(next, 60)) changeLane(drive.to < goal ? 1 : -1);
+    }
   }
   if (drive.phase === 'rejoining' && drive.from === drive.to && drive.to > SLIP_LANES) drive.phase = 'cruise';
 

@@ -101,6 +101,9 @@ function IntroLoader() {
   );
 }
 
+// Traffic: its own chunk, fetched once the scene is up.
+const Traffic = lazy(() => import('./traffic/Traffic'));
+
 /** The road, the city and the rain: hidden while the intro's car park is showing. */
 function World({ children }: { children: ReactNode }) {
   const group = useRef<Group>(null);
@@ -170,6 +173,9 @@ export default function DriveCanvas() {
       <World>
         <Treadmill />
         <City />
+        <Suspense fallback={null}>
+          <Traffic />
+        </Suspense>
         <WetRoad />
         <Drizzle />
       </World>
