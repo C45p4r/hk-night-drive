@@ -177,3 +177,5 @@ For each frame, check:
 - that nothing human appears.
 
 Save the baselines in `tests/golden/`.
+
+Also: `tests/golden/a11y.spec.ts` runs axe (WCAG 2.1 AA) over every view and checks the SEO tags; it excludes the dev-only Leva panel and Astro toolbar. Text drawn over the canvas is outside axe's reach, so check its contrast by hand against a white background. After a build, `npm run check:budgets`.

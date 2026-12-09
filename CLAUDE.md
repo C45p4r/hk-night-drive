@@ -21,6 +21,8 @@ Read these first, in order:
 - **Commands:**
   - `npm run dev` starts local dev.
   - `npm run build`, then `npx wrangler deploy`, is what CI runs.
+  - `npm run check:budgets` after a build checks first paint (150 KB) and the start-driving code (400 KB gzip).
+  - `BASE_PATH=/hk-night-drive npm run build` builds the site under the future base path.
 - **Deploy:** every push to `main` deploys to production through Workers Builds, and other branches get preview URLs. Keep `main` deployable.
 - **Branches:** all work goes on `develop`, in small focused commits pushed as you go. Never commit to or push `main`. Caspar reviews and refines on `develop` and merges to `main` himself.
 - **Gotchas:**
@@ -66,6 +68,8 @@ Done:
 - M4 standalone and the city loop: the portfolio removed, the real IEC layout with a 1.6 km loop and the TPDM lane-drop sign sequence, roadside furniture, the Kowloon shore, five traffic models (live on 2026-12-09).
 
 ### Milestone 5: polish and launch
+
+Status (2026-12-09): checkpoint 1 built on `develop` and waiting for review.
 
 The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
