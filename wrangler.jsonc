@@ -10,7 +10,7 @@
     "binding": "ASSETS"
   },
   // Root domain only. Learning Hub and Trip Ahead live on their own subdomains
-  // (learning-hub.c45p4r.dev, trip-ahead.c45p4r.dev) as separate Workers.
+  // (learning-hub.c45p4r.dev, trip-ahead.c45p4r.dev); their old paths 301 via public/_redirects.
   "routes": [{ "pattern": "c45p4r.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }
