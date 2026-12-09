@@ -66,6 +66,8 @@ Done:
 
 ### Milestone 4: standalone, and the city loop
 
+Status (2026-12-09): checkpoint 1 approved; checkpoints 2 and 3 built on `develop` and waiting for review. The loop is now 1.6 km so the full TPDM sign sequence fits.
+
 Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`. Start each checkpoint only when Caspar says so, and stop for his review at the end of each one, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items.
 
 1. **Standalone.**

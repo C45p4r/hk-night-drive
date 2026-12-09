@@ -72,6 +72,19 @@ What the drive uses, and where (the values are in `src/drive/road/layout.ts`, `M
 | Lay-by outer edge | RM 1109 edge line, continuous, 100 mm | Table 5.4.2.7 |
 | Gantry headroom | At least 5.1 m for new structures, to the lowest part of the gantry | 2.3.3.34, 3.2.6.10 |
 
+Signs added in M4 checkpoint 2 (`src/drive/road/layout.ts` `GANTRIES`, `src/drive/signs/roadside.ts`):
+
+| Element | Rule | Source |
+| --- | --- | --- |
+| Lane-drop signing sequence | AIS at 1 km, ADS at 500 m, FADS 200–300 m before the DS, DS at the back of the nose. The 1.6 km loop puts them at s 170, 670, 1170 and 1420 | 3.4.2.4, Diagram 3.4.2.4(i) |
+| Countdown markers | Not used for lane drops, so the drive has none | 2.3.4.9 |
+| Chainage markers | Small plates every 100 m on both parapets, main km signs | 3.3.11, Diagram 3.3.11.1 |
+| Speed-limit repeaters | 70 roundels, 750 mm, in pairs on both sides, 400–900 m apart | Table 2.3.2.4 |
+
+Journey time indicators follow TD's [Journey Time Indication System page](https://www.td.gov.hk/en/transport_in_hong_kong/its/its_achievements/journey_time_indication_system_/index.html): three tunnel modules (Western, Cross-Harbour, Eastern), minutes in green, amber or red. The real westbound sets on the IEC are near Lei King Wan (before exit 5) and City Garden (before exit 6B); the drive puts one in those two loops. Its mounting height and offset are a judgement.
+
+Still open: the IEC's real chainage at the start of the loop (`CHAINAGE_BASE_KM` = 3.6 is an estimate), and emergency telephones, which are left out because no evidence was found that the IEC has them.
+
 Not stated in Vol. 3, so taken from its drawings or still open: the chevron stripe width (0.46 of the pitch, as drawn) and the chevron outline width (200 mm, as for expressway junction edge lines, 5.6.4.5). The exact gantry clearance and the lane and marginal-strip widths are in Vol. 2, which isn't downloaded.
 
 ## CT 200h cabin: public references (links only)
