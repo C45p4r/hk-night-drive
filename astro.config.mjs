@@ -29,6 +29,9 @@ function stripEditorialRefs() {
 // and the Worker only serves the built assets.
 export default defineConfig({
   site: 'https://c45p4r.dev',
+  // The drive moves to c45p4r.dev/hk-night-drive later (CLAUDE.md). BASE_PATH=/hk-night-drive
+  // builds it there; tests/golden/basepath.spec.ts checks nothing escapes the base.
+  base: process.env.BASE_PATH || '/',
   // No sessions or Cloudflare Images for now, so no KV / Images bindings get provisioned.
   session: false,
   adapter: cloudflare({ imageService: 'passthrough' }),

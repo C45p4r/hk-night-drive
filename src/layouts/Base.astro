@@ -15,6 +15,23 @@ const {
   title = 'HK Night Drive',
   description = 'An endless night drive through Hong Kong, from the driver’s seat of a Lexus CT200h, in your browser.',
 } = Astro.props;
+// Absolute URLs for search engines and link previews, built from the base path so the
+// move to /hk-night-drive carries them along.
+const site = Astro.site ?? new URL('https://c45p4r.dev');
+const canonical = new URL(HOME, site).href;
+const card = new URL(publicUrl('social-card.jpg'), site).href;
+const cardAlt =
+  'The driver’s view from a white Lexus CT200h at night on an elevated Hong Kong expressway, neon towers on the left and a green Central gantry ahead.';
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: title,
+  url: canonical,
+  description,
+  inLanguage: 'en',
+  image: card,
+  creator: { '@type': 'Person', name: 'c45p4r' },
+});
 ---
 <!doctype html>
 <html lang="en" data-view="drive" data-drive="loading">
@@ -25,6 +42,23 @@ const {
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#070A1C" />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HK Night Drive" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={cardAlt} />
+    <meta property="og:locale" content="en_HK" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={card} />
+    <meta name="twitter:image:alt" content={cardAlt} />
+    <script type="application/ld+json" set:html={jsonLd} />
     <link rel="icon" href={publicUrl('favicon.svg')} type="image/svg+xml" />
     <link rel="preload" as="image" href={publicUrl('lite-poster.svg')} type="image/svg+xml" />
     <!--
