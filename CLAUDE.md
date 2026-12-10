@@ -15,14 +15,15 @@ Read these first, in order:
 - **Repo:** `C45p4r/hk-night-drive` (renamed from `c45p4r.dev` on 2026-12-04). The local folder is still `c45p4r.dev`.
 - **Framework:** Astro 7 with one persistent React Three Fiber island. Keystatic, Markdoc and the content collections only served the portfolio pages; M4 checkpoint 1 removes them, and the playlist becomes a plain data file.
 - **Hosting:** Cloudflare Workers through `@astrojs/cloudflare`. Config is in `wrangler.jsonc`.
-  - Today the Worker `c45p4r-dev` serves the custom domain c45p4r.dev.
-  - Later the drive moves to the path **c45p4r.dev/hk-night-drive**, with the domain's root going to a separate portfolio. Keep every URL, asset and fetch base-path safe (`import.meta.env.BASE_URL`), so the move is a config change.
+  - The drive's home is its own subdomain, **hk-night-drive.c45p4r.dev** (decided 2026-12-09, instead of the path c45p4r.dev/hk-night-drive: a subdomain on a Cloudflare custom domain is free, and the drive keeps its own origin, `robots.txt` and root URLs). It's the `site` in `astro.config.mjs`, so the canonical URL, social card and sitemap point there.
+  - The Worker `c45p4r-dev` serves both the subdomain and c45p4r.dev (`routes` in `wrangler.jsonc`) until a separate portfolio takes the root; then the root route comes out of `wrangler.jsonc`.
+  - Keep URLs going through `src/lib/paths.ts` anyway (`import.meta.env.BASE_URL`), so a base path would stay a config change.
   - Workers Builds requires `name` in `wrangler.jsonc` to match the Worker, so the Worker keeps the name `c45p4r-dev` until the move; renaming it needs Caspar in the Cloudflare dashboard.
 - **Commands:**
   - `npm run dev` starts local dev.
   - `npm run build`, then `npx wrangler deploy`, is what CI runs.
   - `npm run check:budgets` after a build checks first paint (150 KB) and the start-driving code (400 KB gzip).
-  - `BASE_PATH=/hk-night-drive npm run build` builds the site under the future base path.
+  - `BASE_PATH=/some-path npm run build` builds the site under a base path, to check nothing escapes it.
 - **Deploy:** every push to `main` deploys to production through Workers Builds, and other branches get preview URLs. Keep `main` deployable.
 - **Branches:** all work goes on `develop`, in small focused commits pushed as you go. Never commit to or push `main`. Caspar reviews and refines on `develop` and merges to `main` himself.
 - **Gotchas:**
@@ -52,6 +53,7 @@ Read these first, in order:
 
 ## Corrections since the brief
 
+- **Subdomain, not a path (2026-12-09):** the drive's home is hk-night-drive.c45p4r.dev, not c45p4r.dev/hk-night-drive as the brief and older notes say.
 - **Standalone project (2026-12-04):** the portfolio framing is gone. That covers the pages, page lanes, parking to open a page, the visor links, CV eject, the nav screen's page destinations, music ducking under pages and the AI co-pilot over case studies. Everything else in the brief stands.
 - **POWER button:** it's on the dash at the right end of the centre vents, just left of the cluster hood. Photo T_12831 shows it clearly, so the brief's "exact spot to confirm" is settled.
 - **Remote Touch:** it's a mouse-like joystick controller at the front of the armrest, not a touchpad.
@@ -83,12 +85,13 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
    - At least 30 fps on a mid-range phone, with automatic resolution drop; touch for the visor and controls.
    - Golden frames at a phone size.
 3. **Launch.**
-   - The move to `c45p4r.dev/hk-night-drive`. It needs the separate portfolio at the root and Caspar in the Cloudflare dashboard, so plan it with him first.
+   - The drive on its subdomain, hk-night-drive.c45p4r.dev: the custom domain comes from `wrangler.jsonc` on the next deploy of `main`. Check it serves, with the dev tools hidden there.
+   - Later, with Caspar: the root goes to the portfolio (drop the root route here), and optionally rename the Worker to `hk-night-drive` in the dashboard (then `name` in `wrangler.jsonc` must follow).
    - Pass the M5 acceptance checks.
 
 **Acceptance checks**
 - axe reports no serious or critical issues in any view. Every control works by keyboard alone, focus is always visible, and the dialog traps and returns focus.
-- The page has a canonical URL, social card, JSON-LD, robots and sitemap, all correct after a base-path change.
+- The page has a canonical URL, social card, JSON-LD, robots and sitemap, all pointing at hk-night-drive.c45p4r.dev.
 - First paint is under 150 KB. The chunk needed to start driving stays under 400 KB gzip.
 - 60 fps on desktop at High, 30+ fps on a mid-range phone, no console errors.
 - Golden frames at seed 1997 still pass, and frame 3 still overlays T_12831.

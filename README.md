@@ -2,7 +2,7 @@
 
 An endless night drive through a cyberpunk Hong Kong, in the browser, from the driver's seat of a white Lexus CT200h F Sport. Walk up to the car in a multi-storey car park, sit in, press START and drive out onto the Island Eastern Corridor, which never ends. The car drives itself; take over with WASD or the arrow keys.
 
-Live at [c45p4r.dev](https://c45p4r.dev) for now, moving to c45p4r.dev/hk-night-drive later. Work in progress.
+Live at [hk-night-drive.c45p4r.dev](https://hk-night-drive.c45p4r.dev) (and at [c45p4r.dev](https://c45p4r.dev) until a portfolio takes the root). Work in progress.
 
 ## Stack
 
@@ -29,7 +29,7 @@ src/pages/            routes
 scripts/blender/      Blender scripts that build the models
 public/models/        exported glTF models
 tests/golden/         Playwright golden-frame tests and baselines
-wrangler.jsonc        Worker config (name c45p4r-dev, custom domain c45p4r.dev)
+wrangler.jsonc        Worker config (name c45p4r-dev, custom domains hk-night-drive.c45p4r.dev and c45p4r.dev)
 ```
 
 ## Deploy
