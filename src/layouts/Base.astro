@@ -178,6 +178,8 @@ const jsonLd = JSON.stringify({
   .drive-canvas {
     position: absolute !important;
     inset: 0;
+    /* Taps and drags on the cabin's controls are ours: no pinch zoom, double-tap zoom or pan. */
+    touch-action: none;
   }
   html[data-view='simple'] .drive-canvas {
     display: none;
