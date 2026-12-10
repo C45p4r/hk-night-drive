@@ -51,6 +51,8 @@ const linear = (hex: string) => {
 const SKY_TOP = linear('#070A1C');
 /** The glow the city throws on the haze and low cloud. */
 const HORIZON = linear('#6e4a42');
+/** The night ground and water below the horizon. */
+const BELOW = linear('#06060b');
 /** Haze is 1/e clear at this distance (m), at `haze` 1. */
 const HAZE_DISTANCE = 6000;
 /** The haze between us and the city is dimmer than the lit cloud behind it, so ridges and rooftops stand out against the sky. */
@@ -98,7 +100,11 @@ export function skyMaterial(): MeshBasicNodeMaterial {
     const visible = smoothstep(0.02, 0.09, d.y);
     const gaps = glow.mul(0.6);
     const lit = glow.mul(1.7).add(vec3(0.003, 0.0015, 0.001));
-    return mix(glow, mix(gaps, lit, cover), visible);
+    const sky = mix(glow, mix(gaps, lit, cover), visible);
+    // Below the horizon there's no sky but the dark ground and water under the city's
+    // glow: only seen from above the deck (the drone shot), where the dome would
+    // otherwise show its horizon glow under the road.
+    return mix(sky, BELOW, smoothstep(-0.004, -0.06, d.y));
   })();
   return m;
 }

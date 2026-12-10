@@ -37,6 +37,9 @@ type Sides = readonly [FaceKind, FaceKind, FaceKind, FaceKind];
 
 const UP = new Vector3(0, 1, 0);
 
+/** How far up a roof's texture coordinates start (m), out of reach of the street's glow. */
+const ROOF_V = 60;
+
 export class CityWriter {
   private fPos: number[] = [];
   private fUvm: number[] = [];
@@ -105,11 +108,14 @@ export class CityWriter {
         [x1, y1, z0],
         [x0, y1, z0],
       ],
+      // A roof's v starts high above the street (ROOF_V), so the shader's warm glow from
+      // the street lamps below (facade.ts) stays off it: seen from above (the drone shot)
+      // a roof is dark, not lit like a wall's foot.
       [
-        [0, 0],
-        [dx, 0],
-        [dx, dz],
-        [0, dz],
+        [0, y1 + ROOF_V],
+        [dx, y1 + ROOF_V],
+        [dx, y1 + ROOF_V + dz],
+        [0, y1 + ROOF_V + dz],
       ],
       s,
       FACE.blank,
