@@ -72,7 +72,7 @@ Done:
 
 ### Milestone 5: polish and launch
 
-Status (2026-12-09): checkpoints 1 and 2 are live (Caspar asked for them on `main`); checkpoint 3, the move, is next and needs him.
+Status (2026-12-09): checkpoints 1 and 2 are live, and the drive is live on its subdomain. Left: the root to the portfolio and the optional Worker rename, both with Caspar; a real-phone check.
 
 The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 and M5 checkpoints 1–2 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
@@ -86,7 +86,7 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
    - At least 30 fps on a mid-range phone, with automatic resolution drop; touch for the visor and controls.
    - Golden frames at a phone size.
 3. **Launch.**
-   - The drive on its subdomain, hk-night-drive.c45p4r.dev: live in config since 2026-12-09 (custom domain created by a local `wrangler deploy`). Only AAAA records had appeared at first, no A record; confirm both resolve and it serves, with the dev tools hidden there.
+   - Done 2026-12-09: the drive is live on hk-night-drive.c45p4r.dev (custom domain created by a local `wrangler deploy`; its A records took about 40 minutes to appear after the AAAA ones). Page, robots, sitemap and social card serve there, and the dev tools stay hidden.
    - Later, with Caspar: the root goes to the portfolio (drop the root route here), and optionally rename the Worker to `hk-night-drive` in the dashboard (then `name` in `wrangler.jsonc` must follow).
    - Pass the M5 acceptance checks.
 
