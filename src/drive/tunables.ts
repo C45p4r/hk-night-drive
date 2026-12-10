@@ -22,6 +22,8 @@ export const DEFAULTS = {
     portraitBelowAspect: 1,
     /** Screens wider than this aspect keep its vertical view and see more at the sides. 1440×900 is 1.6. */
     wideAbove: 1.6,
+    /** The widest horizontal FOV a wide screen gets; past it the frame crops from the bottom. The cabin ends at about ±42°. */
+    wideMaxHfov: 83,
   },
   /**
    * The portrait lens (phones held upright, tablets): directions in degrees from the
@@ -163,6 +165,7 @@ export const RANGES: {
     lensShiftY: [-0.2, 0.2, 0.001],
     portraitBelowAspect: [0.5, 1.5, 0.01],
     wideAbove: [1.3, 2.4, 0.01],
+    wideMaxHfov: [79, 100, 0.5],
   },
   portrait: {
     left: [-40, 0, 0.5],

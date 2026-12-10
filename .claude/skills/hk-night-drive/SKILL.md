@@ -24,7 +24,7 @@ Follow CLAUDE.md's non-negotiables first. This guide gives the numbers.
 | Eye height | ≈ 1.10 m above the road | An estimate; tune it so the dash top lands where the photo has it |
 | `eyeLift` | 0 m (range 0 to +0.20) | Raises the eye for more road. Caspar decides the final value |
 | Portrait screens | Fitted lens (`portraitLens` in `camera/projection.ts`) | Below `portraitBelowAspect` (1), the lens is the longest focal length that holds the `portrait` box of directions (azimuth −10° to +25°, elevation −31° to +17°: the gantry at 40 m, the whole wheel, the cluster, the phone mount), with a sideways and vertical lens shift to centre it; `slackAbove` splits the spare height |
-| Wide screens | Keep the 16:10 vertical view | Wider than `wideAbove` (1.6), the horizontal FOV grows instead of the top and bottom being cropped; 1440×900 and the T_12831 match are unchanged |
+| Wide screens | Keep the 16:10 vertical view, up to `wideMaxHfov` | Wider than `wideAbove` (1.6), the horizontal FOV grows instead of the top and bottom being cropped, up to `wideMaxHfov` (83°): the cabin model ends about ±42° to the sides. Past that (21:9, wide browser windows) the view's top edge holds and the frame crops from the bottom (`wideLens` in `camera/DriverCamera.tsx`). 1440×900 and the T_12831 match are unchanged |
 
 These are starting values from a pinhole fit of the photo, not measurements. Align them with the dev `G` overlay (T_12831 at 40% opacity), then commit the result to `tunables.ts`.
 
