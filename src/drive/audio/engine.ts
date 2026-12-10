@@ -183,12 +183,15 @@ export class CarSound {
     // About 8 dB under the music at its default volume, cruising at 70.
     this.set(this.out.gain, audible ? 0.63 * duck : 0, 0.15);
 
-    // Road and wind.
-    this.set(this.wind.gain.gain, 0.11 * v * v);
+    // Road and wind, louder and brighter through an open window (the driver's most).
+    const w = car.windows;
+    const open = Math.min(1.4, (w['front-right'] ? 1 : 0) + 0.35 * ((w['front-left'] ? 1 : 0) + (w['rear-right'] ? 1 : 0) + (w['rear-left'] ? 1 : 0)));
+    this.set(this.cabin.frequency, 3500 + 5500 * Math.min(1, open), 0.4);
+    this.set(this.wind.gain.gain, 0.11 * v * v * (1 + 2.6 * open), 0.4);
     this.set(this.wind.filter.frequency, 350 + kmh * 7);
-    this.set(this.roar.gain.gain, 0.36 * Math.pow(v, 1.3));
+    this.set(this.roar.gain.gain, 0.36 * Math.pow(v, 1.3) * (1 + 0.6 * open), 0.4);
     this.set(this.roar.filter.frequency, 160 + kmh * 1.6);
-    this.set(this.hiss.gain.gain, 0.04 * v * wet);
+    this.set(this.hiss.gain.gain, 0.04 * v * wet * (1 + 2.2 * open), 0.4);
     this.set(this.rainBed.gain.gain, 0.008 * rainy * (1 + v));
 
     // The petrol engine: on under load or at speed, never in EV, with a little hysteresis.

@@ -229,7 +229,7 @@ export function Driving() {
     }
 
     const r = readout();
-    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.phase}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}|${r.signal}|${car.mode}`;
+    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.phase}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}|${r.signal}|${car.mode}|${r.gear}`;
     if (key !== published) {
       published = key;
       $drive.set({ ...$drive.get(), ...r, mode: car.mode });

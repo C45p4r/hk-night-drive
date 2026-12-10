@@ -80,6 +80,12 @@ export const car = {
   },
   /** The rear-view mirror's auto-dimming (its button has a green lamp). */
   autoDim: true,
+  /** The driver's door mirror's aim from where it was set (degrees: + right, + up), set with the mirror switch. */
+  mirror: { yaw: 0, pitch: 0 },
+  /** Windows open (front right is the driver's): the cabin hears more of the road. Window lock stops the others. */
+  windows: { 'front-right': false, 'front-left': false, 'rear-right': false, 'rear-left': false } as Record<string, boolean>,
+  windowLock: false,
+  locked: false,
   /** The wiper stalk asks for one mist wipe (Drizzle.tsx clears it). */
   wipeNow: false,
   /** The flasher's clock (s), kept by the drive; golden frames hold it. */

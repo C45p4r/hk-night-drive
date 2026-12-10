@@ -320,16 +320,25 @@ export default function Cockpit({ model }: { model: Object3D }) {
         const clamp = (x: number) => Math.max(-0.004, Math.min(0.004, x));
         active.part.offset.set(clamp((e.clientX - active.x0) * k), 0, clamp((e.clientY - active.y0) * k));
         active.part.moved = true;
+      } else if (active.part.name === 'shift-lever') {
+        // The lever's knob follows the push along its gate, across and down the sloping console.
+        const k = 0.00025;
+        const clamp = (x: number) => Math.max(-0.012, Math.min(0.012, x));
+        const across = clamp((e.clientX - active.x0) * k);
+        const down = clamp((e.clientY - active.y0) * k);
+        active.part.offset.set(across, -down * 0.45, down * 0.9);
+        active.part.moved = true;
       }
     };
     const up = (e: PointerEvent) => {
       if (!active || e.pointerId !== active.id) return;
       const { part, moved } = active;
+      const active0 = active;
       active = null;
       part.held = false;
       part.offset.set(0, 0, 0);
       part.moved = true;
-      CONTROLS[part.name].hold?.up(moved);
+      CONTROLS[part.name].hold?.up(moved, e.clientX - active0.x0, e.clientY - active0.y0);
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     };
     const leave = () => {

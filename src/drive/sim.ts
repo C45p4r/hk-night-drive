@@ -210,6 +210,7 @@ export function rejoin() {
     return;
   }
   car.pendingRejoin = false;
+  if (car.gear !== 'B') car.gear = 'D';
   drive.phase = 'rejoining';
   drive.autopilot = true;
   drive.lastInput = -Infinity;
@@ -235,6 +236,8 @@ export function step(dt: number) {
 
   const resumable = drive.phase === 'cruise' || drive.phase === 'rejoining';
   if (resumable && !drive.autopilot && drive.time - drive.lastInput > d.autopilotResumeS) drive.autopilot = true;
+  // Autopilot drives in D or B; it puts the lever back to D from N.
+  if (drive.autopilot && car.gear !== 'B') car.gear = 'D';
 
   // Speed.
   const min = d.minKmh / 3.6;
