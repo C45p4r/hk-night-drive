@@ -18,6 +18,23 @@ export const DEFAULTS = {
     eyeLift: 0,
     /** Optical centre below screen centre, as a fraction of frame height (lens shift). */
     lensShiftY: 0.0622,
+    /** Screens narrower than this aspect (width / height) get the portrait lens. */
+    portraitBelowAspect: 1,
+    /** Screens wider than this aspect keep its vertical view and see more at the sides. 1440×900 is 1.6. */
+    wideAbove: 1.6,
+  },
+  /**
+   * The portrait lens (phones held upright, tablets): directions in degrees from the
+   * unpitched eye (azimuth + right, elevation + up) that must be in view. The defaults hold
+   * the gantry 40 m ahead, the whole wheel, the cluster and the phone on the right vent.
+   */
+  portrait: {
+    left: -10,
+    right: 25,
+    bottom: -31,
+    top: 17,
+    /** Spare height on narrow phones: 0 puts it all below the box (wheel, console), 1 all above (roof). */
+    slackAbove: 0.45,
   },
   motion: {
     /** Road-texture micro-vibration amplitude in millimetres (kept under 1 mm). */
@@ -144,6 +161,15 @@ export const RANGES: {
     eyeHeight: [0.95, 1.3, 0.005],
     eyeLift: [0, 0.2, 0.005],
     lensShiftY: [-0.2, 0.2, 0.001],
+    portraitBelowAspect: [0.5, 1.5, 0.01],
+    wideAbove: [1.3, 2.4, 0.01],
+  },
+  portrait: {
+    left: [-40, 0, 0.5],
+    right: [0, 45, 0.5],
+    bottom: [-50, 0, 0.5],
+    top: [0, 40, 0.5],
+    slackAbove: [0, 1, 0.01],
   },
   motion: {
     vibrationMm: [0, 1, 0.05],

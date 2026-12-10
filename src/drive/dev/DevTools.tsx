@@ -139,6 +139,7 @@ function useReferenceOverlay() {
 
 export default function DevTools() {
   useTuneFolder('camera');
+  useTuneFolder('portrait');
   useTuneFolder('motion');
   useTuneFolder('drive');
   useTuneFolder('light');
