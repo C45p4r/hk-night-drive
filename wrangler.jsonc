@@ -16,5 +16,9 @@
     { "pattern": "hk-night-drive.c45p4r.dev", "custom_domain": true },
     { "pattern": "c45p4r.dev", "custom_domain": true }
   ],
+  // Keep the workers.dev address and the branch preview URLs (develop's review link) on:
+  // with routes set and these left out, `wrangler deploy` turns both off.
+  "workers_dev": true,
+  "preview_urls": true,
   "observability": { "enabled": true }
 }
