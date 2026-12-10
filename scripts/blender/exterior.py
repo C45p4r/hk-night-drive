@@ -4,11 +4,11 @@ intro (the walk round the bonnet, the door, the low tracking shot out of the exi
 
 Car space, not eye space: origin on the ground midway between the axles, X right, Y
 forward, Z up (Blender), metres. The glTF exporter turns that into three.js's +Y up,
--Z forward. The driver's eye sits at (0.37, -0.44, 1.10) here (EYE in the drive), so
+-Z forward. The driver's eye sits at (0.37, -0.20, 1.10) here (EYE in the drive), so
 the cabin model drops in at that offset; the A-pillar and belt line below follow the
 cabin's traced ones.
 
-Real dimensions (Lexus UK spec): 4,355 long, 1,765 wide, 1,440 high (F Sport), 2,600
+Real dimensions (Lexus UK spec): 4,355 long (915 front overhang, 840 rear), 1,765 wide, 1,440 high (F Sport), 2,600
 wheelbase, 1,535 / 1,530 track, 215/45 R17 tyres.
 
 Built from lofted sections:
@@ -34,8 +34,8 @@ from lib import clear_collection, collection, material
 AXLE_F, AXLE_R = 1.30, -1.30
 TYRE_R = 0.3127
 TRACK = 1.535 / 2
-NOSE, TAIL = 2.17, -2.185
-EYE = (0.37, -0.44, 1.10)
+NOSE, TAIL = 2.215, -2.14
+EYE = (0.37, -0.20, 1.10)
 
 EXTERIOR_COLOURS = {
     "carPaint": (0.86, 0.87, 0.88),
@@ -94,87 +94,101 @@ def spline(table):
 
 # --- Profiles (car space) ------------------------------------------------------------
 
-# Half-width of the body.
+# Half-width of the body: blunt at the nose (the spindle grille's face is nearly
+# flat), full over both arches, tucked at the tail lamps.
 WIDTH = spline(
     [
         (NOSE, 0.42),
-        (2.16, 0.60),
-        (2.13, 0.70),
-        (2.08, 0.775),
-        (1.98, 0.828),
-        (1.8, 0.862),
-        (1.3, 0.8825),
-        (0.6, 0.872),
-        (-0.5, 0.868),
-        (-1.3, 0.8825),
-        (-1.75, 0.872),
-        (-1.98, 0.84),
-        (-2.1, 0.79),
-        (-2.16, 0.72),
-        (TAIL, 0.58),
+        (NOSE - 0.008, 0.56),
+        (NOSE - 0.03, 0.66),
+        (NOSE - 0.08, 0.745),
+        (NOSE - 0.17, 0.81),
+        (1.85, 0.855),
+        (1.60, 0.876),
+        (1.30, 0.8825),
+        (0.75, 0.873),
+        (-0.40, 0.868),
+        (-1.30, 0.8825),
+        (-1.65, 0.872),
+        (-1.88, 0.846),
+        (TAIL + 0.12, 0.80),
+        (TAIL + 0.05, 0.735),
+        (TAIL + 0.015, 0.64),
+        (TAIL, 0.52),
     ]
 )
-# Underside.
-BOTTOM = spline([(NOSE, 0.40), (2.14, 0.28), (2.05, 0.22), (1.8, 0.19), (1.2, 0.165), (-1.2, 0.165), (-1.8, 0.19), (-2.05, 0.26), (-2.15, 0.33), (TAIL, 0.42)])
-# The lower body's top: the bonnet in front, the belt line along the cabin, the hatch at the back.
+# Underside: the front lip, the rocker, the diffuser kicking up at the back.
+BOTTOM = spline([(NOSE, 0.30), (NOSE - 0.008, 0.245), (NOSE - 0.04, 0.20), (2.05, 0.18), (1.8, 0.165), (1.2, 0.16), (-1.2, 0.16), (-1.8, 0.18), (-2.0, 0.24), (TAIL + 0.03, 0.31), (TAIL, 0.36)])
+# The lower body's top: a tall, blunt nose and a short bonnet rising to the windscreen;
+# the belt line rising along the doors; the hatch's shoulders at the back.
 TOP = spline(
     [
-        (NOSE, 0.53),
-        (2.15, 0.65),
-        (2.10, 0.72),
-        (2.0, 0.765),
-        (1.6, 0.83),
-        (1.1, 0.905),
-        (0.62, 0.985),
-        (0.0, 1.01),
-        (-0.8, 1.045),
+        (NOSE, 0.66),
+        (NOSE - 0.008, 0.725),
+        (NOSE - 0.035, 0.775),
+        (NOSE - 0.09, 0.808),
+        (NOSE - 0.18, 0.83),
+        (1.70, 0.875),
+        (1.30, 0.925),
+        (0.86, 0.985),
+        (0.2, 1.003),
+        (-0.8, 1.04),
         (-1.4, 1.085),
-        (-1.75, 1.10),
-        (-1.95, 1.085),
-        (-2.08, 1.03),
-        (-2.15, 0.97),
-        (TAIL, 0.87),
+        (-1.75, 1.105),
+        (-1.95, 1.09),
+        (TAIL + 0.10, 1.06),
+        (TAIL + 0.045, 1.03),
+        (TAIL + 0.012, 0.97),
+        (TAIL, 0.90),
     ]
 )
-# Height of the widest line.
-WAIST = spline([(NOSE, 0.48), (1.9, 0.58), (0.0, 0.62), (-1.9, 0.62), (TAIL, 0.62)])
+# Height of the widest line: the shoulder over the arches.
+WAIST = spline([(NOSE, 0.50), (2.0, 0.60), (1.3, 0.64), (0.0, 0.63), (-1.3, 0.66), (-1.9, 0.66), (TAIL, 0.62)])
 
 # The greenhouse spans the windscreen base to the rear window base.
-WS_BASE, RW_BASE = 0.62, -2.04
+WS_BASE, RW_BASE = 0.86, -2.03
 ROOF = spline(
     [
         (WS_BASE, 0.985),
-        (0.45, 1.14),
-        (0.28, 1.29),
-        (0.12, 1.38),
-        (-0.15, 1.432),
-        (-0.6, 1.44),
-        (-1.1, 1.42),
-        (-1.45, 1.385),
-        (-1.65, 1.345),
-        (-1.82, 1.26),
-        (-1.96, 1.15),
-        (RW_BASE, 1.055),
+        (0.69, 1.105),
+        (0.49, 1.235),
+        (0.29, 1.335),
+        (0.04, 1.405),
+        (-0.30, 1.435),
+        (-0.80, 1.438),
+        (-1.10, 1.426),
+        (-1.35, 1.402),
+        (-1.55, 1.372),
+        (-1.66, 1.345),
+        (-1.78, 1.258),
+        (-1.90, 1.165),
+        (RW_BASE, 1.062),
     ]
 )
 # How far out the roof edge (top of the side glass) sits; narrower toward the windscreen base.
-ROOF_EDGE = spline([(WS_BASE, 0.78), (0.3, 0.66), (0.0, 0.635), (-1.2, 0.63), (-1.7, 0.62), (RW_BASE, 0.70)])
+ROOF_EDGE = spline([(WS_BASE, 0.78), (0.54, 0.665), (0.24, 0.64), (-1.2, 0.632), (-1.5, 0.618), (-1.75, 0.60), (RW_BASE, 0.64)])
 
 
 def lower_section(y):
-    """Half-profile from the bottom centre round the side to the top centre."""
+    """Half-profile from the bottom centre round the side to the top centre: the rocker
+    tucked under, the door's lower scallop, the full shoulder over the arches, the side
+    tumbling in to a crisp edge at the belt or the bonnet's shut line."""
     w, zb, zt, zw = WIDTH(y), BOTTOM(y), TOP(y), WAIST(y)
-    crown = 0.025 if y > WS_BASE else 0.012
+    crown = 0.03 if y > WS_BASE else 0.012
+    h = zt - zb
     return [
         (0.0, zb),
-        (0.55 * w, zb),
-        (0.90 * w, zb + 0.035),
-        (0.975 * w, zb + 0.13),
+        (0.6 * w, zb),
+        (0.88 * w, zb + 0.008),
+        (0.945 * w, zb + min(0.05, h * 0.12)),
+        (0.97 * w, zb + min(0.16, h * 0.3)),
+        (0.985 * w, zw - min(0.10, h * 0.15)),
         (w, zw),
-        (0.985 * w, zt - 0.10),
-        (0.95 * w, zt - 0.025),
-        (0.88 * w, zt),
-        (0.55 * w, zt + crown * 0.8),
+        (0.992 * w, zw + (zt - zw) * 0.45),
+        (0.965 * w, zt - 0.035),
+        (0.925 * w, zt - 0.008),
+        (0.86 * w, zt + crown * 0.3),
+        (0.5 * w, zt + crown * 0.85),
         (0.0, zt + crown),
     ]
 
@@ -196,6 +210,52 @@ def greenhouse_section(y):
     ]
 
 
+def resample(pts, n):
+    """`n` points evenly spaced along a centripetal Catmull-Rom curve through 2D `pts`."""
+    P = [Vector(p) for p in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    dense = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        t0 = 0.0
+        t1 = t0 + max((p1 - p0).length, 1e-6) ** 0.5
+        t2 = t1 + max((p2 - p1).length, 1e-6) ** 0.5
+        t3 = t2 + max((p3 - p2).length, 1e-6) ** 0.5
+        for k in range(16):
+            t = t1 + (t2 - t1) * k / 16
+            a1 = p0 * ((t1 - t) / (t1 - t0)) + p1 * ((t - t0) / (t1 - t0))
+            a2 = p1 * ((t2 - t) / (t2 - t1)) + p2 * ((t - t1) / (t2 - t1))
+            a3 = p2 * ((t3 - t) / (t3 - t2)) + p3 * ((t - t2) / (t3 - t2))
+            b1 = a1 * ((t2 - t) / (t2 - t0)) + a2 * ((t - t0) / (t2 - t0))
+            b2 = a2 * ((t3 - t) / (t3 - t1)) + a3 * ((t - t1) / (t3 - t1))
+            dense.append(b1 * ((t2 - t) / (t2 - t1)) + b2 * ((t - t1) / (t2 - t1)))
+    dense.append(P[-2])
+    acc = [0.0]
+    for a, b in zip(dense, dense[1:]):
+        acc.append(acc[-1] + (b - a).length)
+    out, j = [], 0
+    for k in range(n):
+        target = acc[-1] * k / (n - 1)
+        while j < len(acc) - 2 and acc[j + 1] < target:
+            j += 1
+        seg = acc[j + 1] - acc[j]
+        f = (target - acc[j]) / seg if seg > 0 else 0
+        p = dense[j].lerp(dense[j + 1], f)
+        out.append((p.x, p.y))
+    return out
+
+
+def dense_stations(y0, y1, step, fine=(), fine_step=0.006):
+    """Stations from y0 to y1 about `step` apart, `fine_step` apart inside each (a, b) of `fine`."""
+    ys = set()
+    n = max(2, math.ceil(abs(y1 - y0) / step) + 1)
+    ys.update(y0 + (y1 - y0) * i / (n - 1) for i in range(n))
+    for a, b in fine:
+        m = max(2, math.ceil(abs(b - a) / fine_step) + 1)
+        ys.update(a + (b - a) * i / (m - 1) for i in range(m))
+    return sorted(round(y, 5) for y in ys if min(y0, y1) <= y <= max(y0, y1))
+
+
 def stations(y0, y1, n, ends=0):
     """Stations from y0 to y1, `n` evenly, plus `ends` extra close to each end."""
     ys = [y0 + (y1 - y0) * i / (n - 1) for i in range(n)]
@@ -206,7 +266,7 @@ def stations(y0, y1, n, ends=0):
     return sorted(set(round(y, 5) for y in ys + extra))
 
 
-def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None, classify=None):
+def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None, classify=None, samples=None):
     """
     A surface through the half-sections at `ys`, mirrored across X = 0. `classify(i, y)`
     picks a material slot (from `materials`) for the face in ring column `i` between
@@ -216,6 +276,10 @@ def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None
     rows = []
     for y in ys:
         half = section(y)
+        if samples:
+            half = resample(half, samples)
+            half[0] = (0.0, half[0][1])
+            half[-1] = (0.0, half[-1][1])
         if closed_ring:
             # Bottom centre … right side … top centre … left side, back to the start.
             ring = half + [(-x, z) for x, z in reversed(half[1:-1])]
@@ -244,38 +308,354 @@ def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None
     return o
 
 
-# The greenhouse's glass, by region: where each window starts and stops along the car.
-SIDE_GLASS = (-1.40, 0.52)
-B_PILLAR = (-0.56, -0.45)
-QUARTER_GAP = (-1.13, -1.08)
-ROOF_FRONT, ROOF_REAR = 0.15, -1.66
-MIRROR_SAIL = (0.40, 0.56)
-GREENHOUSE_BREAKS = [SIDE_GLASS[0], SIDE_GLASS[1], *B_PILLAR, *QUARTER_GAP, ROOF_FRONT, ROOF_REAR, *MIRROR_SAIL]
+# The greenhouse's glass, drawn in side view (y along the car, z up) and laid on the
+# subdivided skin face by face, so the window line can taper and rise like the real one.
+SIDE_GLASS_FRONT = (0.74, 0.995)  # the side glass's front lower corner, behind the mirror sail
+A_PILLAR_TOP = (0.40, 1.37)  # where the A-pillar meets the roof rail
+B_PILLAR = (-0.31, -0.21)
+QUARTER_GAP = (-1.03, -0.985)
+QUARTER_TIP = -1.50  # the rear quarter window closes to a point here, under the roof rail
+KICK_FROM = -0.92  # where the window's lower edge starts to rise toward the tip
+FRAME = 0.03  # the black window surround
+ROOF_FRONT, ROOF_REAR = 0.39, -1.64
+GREENHOUSE_BREAKS = [SIDE_GLASS_FRONT[0], *B_PILLAR, *QUARTER_GAP, ROOF_FRONT, ROOF_REAR, QUARTER_TIP]
 
 
-def greenhouse_material(i, y):
-    """Slots: 0 paint, 1 glass, 2 black trim. Columns run left belt → top → right belt."""
-    side = i in (0, 1, 8, 9)
-    top = i in (3, 4, 5, 6)
-    if top:
-        return 1 if y > ROOF_FRONT or y < ROOF_REAR else 0
-    if not side:
-        return 0
-    if MIRROR_SAIL[0] < y < MIRROR_SAIL[1] and i in (0, 9):
-        return 2
-    if B_PILLAR[0] < y < B_PILLAR[1] or QUARTER_GAP[0] < y < QUARTER_GAP[1]:
-        return 2
-    return 1 if SIDE_GLASS[0] < y < SIDE_GLASS[1] else 0
+def glass_top(y):
+    """The side glass's upper edge: just under the roof rail."""
+    edge = greenhouse_section(y)[2][1]
+    return edge - 0.03
+
+
+def glass_bottom(y):
+    """The side glass's lower edge: the belt, kicking up over the rear quarter to meet the top at its tip."""
+    z = TOP(y) + 0.012
+    if y < KICK_FROM:
+        t = min(1.0, (KICK_FROM - y) / (KICK_FROM - QUARTER_TIP))
+        z += (glass_top(y) - z) * t**1.6
+    return z
+
+
+def glass_front(z):
+    """The side glass's leading edge, along the A-pillar."""
+    (y0, z0), (y1, z1) = SIDE_GLASS_FRONT, A_PILLAR_TOP
+    return y0 + (z - z0) / (z1 - z0) * (y1 - y0)
+
+
+def _front_top():
+    """Where the A-pillar line meets the glass's upper edge."""
+    y = A_PILLAR_TOP[0]
+    for _ in range(30):
+        y = glass_front(glass_top(y))
+    return y
+
+
+def _along(y0, y1, f, step=0.02):
+    n = max(2, math.ceil(abs(y1 - y0) / step) + 1)
+    return [(y0 + (y1 - y0) * i / (n - 1), f(y0 + (y1 - y0) * i / (n - 1))) for i in range(n)]
+
+
+SAIL = 0.13  # the mirror sail's length along the belt
+
+
+def window_outlines():
+    """Side view (y, z) outlines of the front door, rear door and quarter windows."""
+    lo = glass_bottom(SIDE_GLASS_FRONT[0])
+    sail_y = glass_front(lo) - SAIL
+    sail_z = lo + 0.11
+    yt = _front_top()
+    front = (
+        _along(B_PILLAR[1], sail_y, glass_bottom)
+        + [(glass_front(sail_z), sail_z)]
+        + [(glass_front(z), z) for z in (sail_z + (glass_top(yt) - sail_z) * k / 6 for k in range(1, 6))]
+        + _along(yt, B_PILLAR[1], glass_top)
+    )
+    rear = _along(QUARTER_GAP[1], B_PILLAR[0], glass_bottom) + _along(B_PILLAR[0], QUARTER_GAP[1], glass_top)
+    quarter = _along(QUARTER_TIP, QUARTER_GAP[0], glass_bottom, 0.015) + _along(QUARTER_GAP[0], QUARTER_TIP, glass_top, 0.015)[:-1]
+    sail = [(sail_y, glass_bottom(sail_y)), (glass_front(lo), lo), (glass_front(sail_z), sail_z)]
+    return {"front": front, "rear": rear, "quarter": quarter, "sail": sail}
+
+
+def offset_outline(poly, d):
+    """Grow a counter-clockwise (y, z) polygon outward by `d` (mitred, capped at 3d)."""
+    n = len(poly)
+    area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
+    sgn = 1 if area > 0 else -1
+    out = []
+    for i in range(n):
+        a, b, c = Vector(poly[i - 1]), Vector(poly[i]), Vector(poly[(i + 1) % n])
+        e1, e2 = (b - a).normalized(), (c - b).normalized()
+        n1 = Vector((e1.y, -e1.x)) * sgn
+        n2 = Vector((e2.y, -e2.x)) * sgn
+        m = (n1 + n2)
+        if m.length < 1e-6:
+            m = n1
+        m.normalize()
+        k = min(2.0, 1.0 / max(m.dot(n1), 1e-3))
+        p = b + m * d * k
+        out.append((p.x, p.y))
+    return out
+
+
+def side_x(y, z):
+    """Where the greenhouse's skin is at (y, z) on its side, from its section curve: (x, outward normal in x, z)."""
+    pts = resample(greenhouse_section(y), 24)
+    seg = None
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        if z1 < z0:
+            break
+        seg = (x0, z0, x1, z1)
+        if z0 <= z <= z1:
+            break
+    x0, z0, x1, z1 = seg
+    f = min(1.0, max(0.0, (z - z0) / (z1 - z0))) if z1 > z0 else 0.0
+    n = Vector((z1 - z0, -(x1 - x0))).normalized()
+    if n.x < 0:
+        n = -n
+    return x0 + (x1 - x0) * f, n
+
+
+def side_patch(name, outline, sx, offset, mat_key, coll, holes=(), grid=0.03):
+    """A patch on the greenhouse's side: a (y, z) outline, its holes cut out, laid on the skin."""
+    pts = densify([Vector(p) for p in outline], grid / 2)
+    hole_pts = [densify([Vector(p) for p in h], grid / 2) for h in holes]
+
+    def inside(q):
+        return point_in(q, pts) and not any(point_in(q, h) for h in hole_pts)
+
+    verts = list(pts)
+    edges = [(i, (i + 1) % len(pts)) for i in range(len(pts))]
+    for h in hole_pts:
+        k = len(verts)
+        verts += h
+        edges += [(k + i, k + (i + 1) % len(h)) for i in range(len(h))]
+    ys = [p.x for p in pts]
+    zs = [p.y for p in pts]
+    gy = min(ys) + grid / 2
+    while gy < max(ys):
+        gz = min(zs) + grid / 2
+        while gz < max(zs):
+            q = Vector((gy, gz))
+            if inside(q) and all((q - p).length > grid * 0.3 for p in verts):
+                verts.append(q)
+            gz += grid
+        gy += grid
+    out = delaunay_2d_cdt([v.to_2d() for v in verts], edges, [], 0, 1e-7)
+    coords = out[0]
+    bm = bmesh.new()
+    bv = []
+    for c in coords:
+        x, n = side_x(c[0], c[1])
+        bv.append(bm.verts.new((sx * (x + n.x * offset), c[0], c[1] + n.y * offset)))
+    for f in out[2]:
+        if inside(sum((Vector(coords[i]) for i in f), Vector((0, 0))) / len(f)):
+            try:
+                bm.faces.new([bv[i] for i in f])
+            except ValueError:
+                pass
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    for f in bm.faces:
+        if f.normal.x * sx < 0:
+            f.normal_flip()
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    o.data.materials.append(mat(mat_key))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    coll.objects.link(o)
+    return o
+
+
+def side_windows(proj, coll):
+    """The side windows and their black surrounds, laid on the greenhouse's skin; returns the outlines for cutting."""
+    shapes = window_outlines()
+    for sx in (1, -1):
+        tag = "r" if sx > 0 else "l"
+        for name in ("front", "rear", "quarter"):
+            poly = shapes[name]
+            side_patch(f"window-frame-{name}-{tag}", offset_outline(poly, FRAME), sx, 0.006, "carTrim", coll, holes=[poly])
+            side_patch(f"window-{name}-{tag}", offset_outline(poly, 0.012), sx, 0.002, "carGlass", coll)
+        side_patch(f"window-sail-{tag}", shapes["sail"], sx, 0.007, "carTrim", coll, grid=0.015)
+        bp = B_PILLAR
+        pillar = [(bp[0], glass_bottom(bp[0])), (bp[1], glass_bottom(bp[1])), (bp[1], glass_top(bp[1]) + FRAME), (bp[0], glass_top(bp[0]) + FRAME)]
+        side_patch(f"b-pillar-{tag}", pillar, sx, 0.008, "carTrim", coll, grid=0.02)
+    return shapes
+
+
+def cut_windows(green, shapes):
+    """Open the greenhouse's side along the window outlines (the glass and its surround cover the cut)."""
+    for sx in (1, -1):
+        d = Vector((-sx, 0, 0))
+        c = Vector((sx * 2.0, 0, 0))
+        right, up = Vector((0, sx, 0)), Vector((0, 0, 1))
+        for name in ("front", "rear", "quarter"):
+            pts = [Vector((sx * y, z)) for y, z in shapes[name]]
+            prism_cut(green, pts, c, d, right, up, 0.6, 1.75)
+
+
+def paint_greenhouse(o):
+    """
+    Slots: 0 paint, 1 glass, 2 black trim, chosen per face. The windscreen is picked here,
+    with gloss-black A-pillars beside it (as on the car) so the faces' steps don't show;
+    the side and rear windows are traced patches (side_windows, rear_window).
+    """
+    for p in o.data.polygons:
+        c, n = p.center, p.normal
+        edge = ROOF_EDGE(c.y)
+        if c.y > ROOF_FRONT:
+            if abs(n.x) > 0.5:
+                # The A-pillar's flank, ahead of the side glass: black.
+                p.material_index = 2 if c.y > glass_front(c.z) - 0.02 and c.z > TOP(c.y) + 0.005 else 0
+            else:
+                p.material_index = 1 if abs(c.x) < edge * 0.9 - 0.012 else 2
+        else:
+            p.material_index = 0
+
+
+def top_point(x, y):
+    """The greenhouse's skin over (x, y), from its section curve (the roof side of it)."""
+    pts = resample(greenhouse_section(y), 24)
+    top = max(range(len(pts)), key=lambda i: pts[i][1])
+    for i in range(len(pts) - 1):
+        (x0, z0), (x1, z1) = pts[i], pts[i + 1]
+        if (x0 - x) * (x1 - x) <= 0 and x0 != x1 and z0 > (pts[0][1] + pts[top][1]) / 2 - 0.05:
+            f = (x - x0) / (x1 - x0)
+            return Vector((x, y, z0 + (z1 - z0) * f))
+    return Vector((x, y, pts[-1][1]))
+
+
+REAR_DIR = Vector((0, 0.72, -0.69)).normalized()  # looking at the rear window, from behind and above
+
+
+def rear_window(proj, green, coll):
+    """The rear window under the spoiler: a traced patch with a black surround, cut into the skin."""
+    d, right, up = view_frame(REAR_DIR)
+    c = Vector((0, -1.85, 1.2)) - REAR_DIR * 1.5
+
+    def plane(p):
+        q = p - c
+        return (q.dot(right), q.dot(up))
+
+    ys = [RW_BASE + 0.035 + (ROOF_REAR + 0.02 - RW_BASE - 0.035) * i / 12 for i in range(13)]
+    half = [ROOF_EDGE(y) * (0.80 + 0.04 * (y - RW_BASE) / (ROOF_REAR - RW_BASE)) for y in ys]
+    right_side = [plane(top_point(w, y)) for w, y in zip(half, ys)]
+    left_side = [plane(top_point(-w, y)) for w, y in zip(half, ys)]
+    outline = right_side + list(reversed(left_side))
+    window_patch("window-rear", outline, c, REAR_DIR, proj, green, coll)
+
+
+def window_patch(name, outline, centre, direction, proj, body, coll):
+    """Glass in `outline` with a black surround, the skin under it cut away."""
+    d, right, up = view_frame(direction)
+    c = Vector(centre)
+    ring = offset_outline(outline, FRAME)
+    decal(name + "-frame", ring, c, d, proj, "carTrim", coll, offset=0.004, grid=0.03, holes=[outline])
+    decal(name, offset_outline(outline, 0.012), c, d, proj, "carGlass", coll, offset=0.002, grid=0.03)
+    pts = densify([Vector(p) for p in outline], 0.01)
+    hits = [proj.hit(c + right * q.x + up * q.y - d * 1.5, d)[0] for q in pts]
+    deps = [(h - c).dot(d) for h in hits if h is not None]
+    if deps:
+        prism_cut(body, pts, c, d, right, up, min(deps) - 0.08, max(deps) + 0.08)
+
+
+def prism_cut(body, pts, c, d, right, up, t0, t1):
+    """Cut `body` with a straight prism: the plane outline `pts`, from depth t0 to t1 along `d`."""
+    bm = bmesh.new()
+    outer = [bm.verts.new(c + right * q.x + up * q.y + d * t0) for q in pts]
+    inner = [bm.verts.new(c + right * q.x + up * q.y + d * t1) for q in pts]
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((outer[i], outer[j], inner[j], inner[i]))
+    bm.faces.new(outer)
+    bm.faces.new(list(reversed(inner)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("_cut")
+    bm.to_mesh(me)
+    bm.free()
+    marker = bpy.data.materials.get("_cutter") or bpy.data.materials.new("_cutter")
+    me.materials.append(marker)
+    cutter = bpy.data.objects.new("_cut", me)
+    bpy.context.scene.collection.objects.link(cutter)
+    m = body.modifiers.new("cut", "BOOLEAN")
+    m.operation = "DIFFERENCE"
+    m.solver = "EXACT"
+    m.material_mode = "TRANSFER"
+    m.use_hole_tolerant = True
+    m.object = cutter
+    with bpy.context.temp_override(object=body, active_object=body):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    bpy.data.meshes.remove(me)
+    # Faces the cutter leaves behind (closing the cut over) carry its marker: drop them, and the slot.
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    marked = {i for i, m_ in enumerate(body.data.materials) if m_ is not None and m_.name == "_cutter"}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in marked], context="FACES")
+    bm.to_mesh(body.data)
+    bm.free()
+
+
+def strip(pts, width):
+    """A polyline thickened into a closed outline `width` across."""
+    P = [Vector(p) for p in pts]
+    left, right = [], []
+    for i, p in enumerate(P):
+        a = P[max(i - 1, 0)]
+        b = P[min(i + 1, len(P) - 1)]
+        t = (b - a).normalized()
+        n = Vector((-t.y, t.x)) * (width / 2)
+        left.append(tuple(p + n))
+        right.append(tuple(p - n))
+    return left + list(reversed(right))
+
+
+def seams(proj, coll):
+    """Panel gaps: the doors, the bonnet's shut lines and the hatch's."""
+    for sx in (1, -1):
+        tag = "r" if sx > 0 else "l"
+        d, c = (-sx, 0, 0), (sx * 2.0, 0, 0)
+        lines = {
+            "front": [(DOOR_FRONT, TOP(DOOR_FRONT) - 0.01), (DOOR_FRONT + 0.005, 0.70), (DOOR_FRONT, 0.45), (DOOR_FRONT - 0.01, 0.24)],
+            "b": [(-0.26, TOP(-0.26) - 0.01), (-0.265, 0.24)],
+            "rear": [(-1.0, TOP(-1.0) - 0.01), (-1.0, 0.74), (-0.965, 0.63), (-0.91, 0.52), (-0.895, 0.40), (-0.895, 0.24)],
+            "sill": [(DOOR_FRONT - 0.01, 0.245), (-0.895, 0.245)],
+        }
+        for name, line in lines.items():
+            pts = densify([Vector(p) for p in line], 0.03)
+            decal(f"seam-{name}-{tag}", [(sx * u, v) for u, v in strip([tuple(p) for p in pts], 0.005)], c, d, proj, "carTrim", coll, offset=0.0015, grid=0.01)
+    # The bonnet: along the headlamps' tops and the wings' crests, seen from above.
+    above = (0, 0, -1)
+    top_c = (0, 0, 3.0)
+    for sx in (1, -1):
+        line = [(sx * x, y) for x, y in ((0.715, 1.98), (0.735, 1.75), (0.745, 1.40), (0.75, WS_BASE + 0.02))]
+        pts = densify([Vector(p) for p in line], 0.03)
+        decal(f"seam-bonnet-{'r' if sx > 0 else 'l'}", strip([tuple(p) for p in pts], 0.005), top_c, above, proj, "carTrim", coll, offset=0.0015, grid=0.01)
 
 
 def wheel_centres():
     return [(sx * TRACK, y, TYRE_R) for y in (AXLE_F, AXLE_R) for sx in (1, -1)]
 
 
+def rocker(body):
+    """The sills and the bumpers' lower edges in black, below a line along the bottom."""
+    names = [m.name if m else None for m in body.data.materials]
+    if "carTrim" not in names:
+        body.data.materials.append(mat("carTrim"))
+        names.append("carTrim")
+    k = names.index("carTrim")
+    for p in body.data.polygons:
+        c = p.center
+        if c.z < BOTTOM(c.y) + 0.065 and (abs(c.x) > 0.55 * WIDTH(c.y) or c.y < TAIL + 0.15):
+            p.material_index = k
+
+
 def cut_arches(body, coll):
     """Wheel arches: a cylinder through each side of each axle, its inside left as the well."""
     for x, y, z in wheel_centres():
-        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.358, depth=0.5, location=(math.copysign(0.82, x), y, z + 0.015), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=0.348, depth=0.5, location=(math.copysign(0.82, x), y, z + 0.012), rotation=(0, math.pi / 2, 0))
         cutter = bpy.context.active_object
         cutter.data.materials.append(mat("carTrim"))
         b = body.modifiers.new("arch", "BOOLEAN")
@@ -330,26 +710,50 @@ def wheel(name, centre, coll):
     lip = [(0.2165, 0.088), (0.2165, 0.072), (0.19, 0.066), (0.19, 0.08)]
     for f in lathe(bm, [(r, w * side) for r, w in lip], 64):
         f.material_index = slots["rim"]
-    hub = [(0.0, 0.07), (0.07, 0.07), (0.075, 0.05), (0.07, 0.03), (0.0, 0.03)]
+    hub = [(0.0, 0.066), (0.03, 0.066), (0.034, 0.06), (0.078, 0.056), (0.08, 0.045), (0.07, 0.03), (0.0, 0.03)]
     for f in lathe(bm, [(r, w * side) for r, w in hub], 32):
         f.material_index = slots["rim"]
-    # Five pairs of spokes, dished: deeper at the hub, flush at the lip.
+    # Five pairs of spokes (the F Sport's twin-spoke 17s), dished: deep at the hub, flush
+    # at the lip, each pair splitting from one root and widening toward the rim.
     for k in range(5):
-        for off in (-0.13, 0.13):
-            a = 2 * math.pi * k / 5 + off
-            r0, r1 = 0.065, 0.195
-            tang = Vector((0, -math.sin(a), math.cos(a)))
-            rad = Vector((0, math.cos(a), math.sin(a)))
+        root = 2 * math.pi * k / 5
+        for off in (-1, 1):
+            segs = 6
             pts = []
-            for r, half, w in ((r0, 0.020, 0.062), (r1, 0.011, 0.074)):
-                for s in (-1, 1):
-                    for d in (0.0, -0.022):
-                        p = rad * r + tang * (half * s)
-                        pts.append(bm.verts.new((side * (w + d), p.y, p.z)))
-            # pts: [r0 s- front, r0 s- back, r0 s+ front, r0 s+ back, r1 ...]
-            q = pts
-            for ids in ((0, 2, 6, 4), (1, 5, 7, 3), (0, 4, 5, 1), (2, 3, 7, 6), (0, 1, 3, 2), (4, 6, 7, 5)):
-                f = bm.faces.new([q[i] for i in ids])
+            for i in range(segs + 1):
+                t = i / segs
+                r = 0.072 + (0.205 - 0.072) * t
+                a = root + off * (0.035 + 0.13 * t**0.85)
+                half = 0.013 + 0.006 * t
+                w = 0.052 + 0.03 * t**1.5
+                tang = Vector((0, -math.sin(a), math.cos(a)))
+                rad = Vector((0, math.cos(a), math.sin(a)))
+                ring = []
+                for sgn in (-1, 1):
+                    for dep in (0.0, -0.024):
+                        p = rad * r + tang * (half * sgn)
+                        ring.append(bm.verts.new((side * (w + dep), p.y, p.z)))
+                pts.append(ring)  # [s- front, s- back, s+ front, s+ back]
+            for A, B in zip(pts, pts[1:]):
+                for ids in ((0, 2), (3, 1), (1, 0), (2, 3)):
+                    f = bm.faces.new((A[ids[0]], A[ids[1]], B[ids[1]], B[ids[0]]))
+                    f.material_index = slots["rim"]
+            for q in (pts[0], pts[-1]):
+                f = bm.faces.new((q[0], q[1], q[3], q[2]))
+                f.material_index = slots["rim"]
+    # Wheel nuts round the centre cap.
+    for k in range(5):
+        a = 2 * math.pi * (k + 0.5) / 5
+        cy, cz = 0.05 * math.cos(a), 0.05 * math.sin(a)
+        nut = [(0.0, 0.0), (0.011, 0.0), (0.011, 0.012), (0.0, 0.012)]
+        ring_f = []
+        for j in range(8):
+            b = 2 * math.pi * j / 8
+            ring_f.append([bm.verts.new((side * (0.058 + w_), cy + r_ * math.cos(b), cz + r_ * math.sin(b))) for r_, w_ in nut])
+        for j in range(8):
+            A, B = ring_f[j], ring_f[(j + 1) % 8]
+            for i in range(3):
+                f = bm.faces.new((A[i], A[i + 1], B[i + 1], B[i]))
                 f.material_index = slots["rim"]
     # Brake disc and caliper (behind the spokes, toward the car's rear at the top).
     disc = [(0.075, 0.012 * side), (0.165, 0.012 * side), (0.165, -0.012 * side), (0.075, -0.012 * side)]
@@ -367,6 +771,16 @@ def wheel(name, centre, coll):
     o.location = (x, y, z)
     coll.objects.link(o)
     return o
+
+
+def smooth(o, angle=42):
+    """Smooth shading, with edges sharper than `angle` degrees kept crisp."""
+    for p in o.data.polygons:
+        p.use_smooth = True
+    try:
+        o.data.set_sharpness_by_angle(angle=math.radians(angle))
+    except (AttributeError, TypeError):
+        pass
 
 
 def subdivide(o, levels=2):
@@ -428,11 +842,12 @@ def view_frame(direction):
     return d, right, right.cross(d).normalized()
 
 
-def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, depth=0.0, grid=0.02, holes=()):
+def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, depth=0.0, grid=0.02, holes=(), inset=0.0):
     """
     A patch of `outline` (2D, metres, in the plane facing `direction` through `centre`)
     laid on the body: every vertex cast along `direction` onto the skin and lifted
-    `offset` off it. `depth` > 0 gives it a lip, for lamps that stand proud.
+    `offset` off it. `depth` > 0 gives it a lip, for lamps that stand proud. `inset` > 0
+    sinks it that far behind the skin along `direction` instead (inside a recess).
     """
     d, right, up = view_frame(direction)
     # Split long edges, so the boundary follows the skin's curve instead of cutting a chord through it.
@@ -470,7 +885,10 @@ def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, d
         p = c + right * co[0] + up * co[1]
         loc, normal = proj.hit(p - d * 1.5, d)
         # A ray that misses the body leaves its vertex out, and the faces that use it.
-        bverts.append(bm.verts.new(loc + normal * offset) if loc is not None else None)
+        if loc is None:
+            bverts.append(None)
+        else:
+            bverts.append(bm.verts.new(loc + d * inset if inset > 0 else loc + normal * offset))
     for f in faces:
         if any(bverts[i] is None for i in f):
             continue
@@ -529,28 +947,132 @@ def ellipse_pts(cx, cy, rx, ry, n=24):
     return [(cx + rx * math.cos(2 * math.pi * k / n), cy + ry * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
 
-def front_details(proj, coll):
+def recess(name, outline, centre, direction, proj, body, depth, back_key, wall_key, coll, grid=0.02):
+    """
+    An opening in `body` along `outline` (plane coordinates, as for `decal`), sunk `depth`
+    behind the skin: the cut, its walls, and a back following the skin's shape.
+    """
+    d, right, up = view_frame(direction)
+    c = Vector(centre)
+    pts = densify([Vector(p) for p in outline], 0.008)
+    hits = []
+    for q in pts:
+        loc, _ = proj.hit(c + right * q.x + up * q.y - d * 1.5, d)
+        hits.append(loc)
+    good = [h for h in hits if h is not None]
+    if not good:
+        return None
+    for i, h in enumerate(hits):  # a miss borrows its nearest neighbour's depth
+        if h is None:
+            near = min((j for j in range(len(hits)) if hits[j] is not None), key=lambda j: abs(j - i))
+            q = pts[i]
+            plane = c + right * q.x + up * q.y
+            hits[i] = plane + d * (hits[near] - plane).dot(d)
+    n = len(pts)
+    deps = [(h - c).dot(d) for h in hits]
+    prism_cut(body, pts, c, d, right, up, min(deps) - 0.12, max(deps) + depth + 0.03)
+    # The walls.
+    bm = bmesh.new()
+    front = [bm.verts.new(h + d * 0.002) for h in hits]
+    back = [bm.verts.new(h + d * depth) for h in hits]
+    for i in range(n):
+        j = (i + 1) % n
+        f = bm.faces.new((front[i], front[j], back[j], back[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name + "-wall")
+    bm.to_mesh(me)
+    bm.free()
+    wall = bpy.data.objects.new(name + "-wall", me)
+    wall.data.materials.append(mat(wall_key))
+    coll.objects.link(wall)
+    # The back.
+    decal(name + "-back", outline, centre, direction, proj, back_key, coll, grid=grid, inset=depth)
+    return wall
+
+
+def lattice(name, outline, centre, direction, proj, inset, pitch, coll, mat_key="carGrille"):
+    """A diamond mesh filling `outline`, `inset` behind the skin: the F Sport grille's mesh."""
+    d, right, up = view_frame(direction)
+    c = Vector(centre)
+    poly = [Vector(p) for p in outline]
+    us = [p.x for p in poly]
+    vs = [p.y for p in poly]
+    bm = bmesh.new()
+    h = pitch * 0.40
+    row = 0
+    v = min(vs) + pitch / 2
+    while v < max(vs):
+        u = min(us) + pitch / 2 + (pitch / 2 if row % 2 else 0)
+        while u < max(us):
+            q = Vector((u, v))
+            corners = [q + Vector(o) for o in ((h, 0), (0, h), (-h, 0), (0, -h))]
+            if point_in(q, poly) and all(point_in(k, poly) for k in corners):
+                loc, _ = proj.hit(c + right * u + up * v - d * 1.5, d)
+                if loc is not None:
+                    base = loc + d * inset
+                    tip = bm.verts.new(base - d * h * 0.7)
+                    ring = [bm.verts.new(base + right * k.x - right * u + up * k.y - up * v) for k in corners]
+                    for i in range(4):
+                        bm.faces.new((ring[i], ring[(i + 1) % 4], tip))
+            u += pitch
+        v += pitch / 2
+        row += 1
+    for f in bm.faces:
+        if f.normal.dot(d) > 0:
+            f.normal_flip()
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    o.data.materials.append(mat(mat_key))
+    coll.objects.link(o)
+    return o
+
+
+def front(pts):
+    """Real (x, z) points to the front plane's (u, v): its right vector is the car's -X."""
+    return [(-x, z) for x, z in pts]
+
+
+# The spindle grille (right half, top centre round to bottom centre): a small upper
+# trapezoid under the bonnet's edge, pinched where the bumper line crosses it, and a wide
+# lower mouth flaring out to the fog lamp bezels.
+GRILLE = [(0.0, 0.742), (0.255, 0.742), (0.292, 0.728), (0.298, 0.712), (0.232, 0.588), (0.232, 0.566), (0.40, 0.355), (0.425, 0.29), (0.40, 0.235), (0.30, 0.222), (0.0, 0.218)]
+# The corner intakes, with the fog lamps in them (right side).
+INTAKE = [(0.53, 0.262), (0.505, 0.34), (0.535, 0.44), (0.60, 0.515), (0.70, 0.545), (0.785, 0.525), (0.80, 0.45), (0.79, 0.31), (0.74, 0.255), (0.63, 0.24)]
+FOG = (0.665, 0.335, 0.04)
+
+
+def front_details(proj, body, coll):
     ahead = (0, -1, 0)
     centre = (0, 3.0, 0)
-    # The spindle grille: an upper trapezoid pinched at the bumper line, a wide lower mouth.
-    grille = mirrored([(0.0, 0.70), (0.27, 0.695), (0.30, 0.675), (0.235, 0.585), (0.235, 0.565), (0.43, 0.365), (0.445, 0.335), (0.41, 0.31), (0.0, 0.305)])
-    decal("grille", grille, centre, ahead, proj, "carGrille", coll, offset=0.005, grid=0.014)
-    frame = mirrored([(0.0, 0.712), (0.28, 0.707), (0.318, 0.68), (0.25, 0.585), (0.25, 0.567), (0.445, 0.37), (0.462, 0.333), (0.42, 0.296), (0.0, 0.291)])
-    decal("grille-frame", frame, centre, ahead, proj, "carTrim", coll, offset=0.003, grid=0.014)
-    # The badge: an ellipse ring with the L, on the grille's upper part.
-    ring = ellipse_pts(0, 0.635, 0.062, 0.045)
-    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.008, grid=0.012, holes=[ellipse_pts(0, 0.635, 0.052, 0.037)])
-    # The F Sport bumper's corner intakes, black, with the fog lamps in them.
+    grille = front(mirrored(GRILLE))
+    recess("grille", grille, centre, ahead, proj, body, 0.06, "carTrim", "carTrim", coll, grid=0.03)
+    lattice("grille-mesh", offset_outline(grille, -0.012), centre, ahead, proj, 0.03, 0.032, coll, "carGrille")
+    # The frame round the opening: dark chrome.
+    decal("grille-frame", offset_outline(grille, 0.02), centre, ahead, proj, "rim", coll, offset=0.004, grid=0.02, holes=[offset_outline(grille, -0.004)])
+    # The badge: an ellipse ring with the L, standing on the upper grille.
+    ring = ellipse_pts(0, 0.662, 0.066, 0.048, 32)
+    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.006, grid=0.012, holes=[ellipse_pts(0, 0.662, 0.055, 0.038, 32)])
+    ell = [(0.018, 0.69), (0.03, 0.69), (0.03, 0.643), (-0.028, 0.643), (-0.028, 0.652), (0.018, 0.652)]
+    decal("badge-front-l", front(ell), centre, ahead, proj, "carChrome", coll, offset=0.006, grid=0.01)
     for sx in (1, -1):
-        intake = [(sx * x, z) for x, z in ((0.5, 0.47), (0.7, 0.5), (0.79, 0.44), (0.78, 0.3), (0.62, 0.27), (0.48, 0.3), (0.53, 0.36))]
-        if sx < 0:
-            intake.reverse()
-        decal(f"intake-{'r' if sx > 0 else 'l'}", intake, centre, ahead, proj, "carGrille", coll, offset=0.004, grid=0.012)
-    # Fog lamps in the lower corners, each in a chrome L.
-    for sx in (1, -1):
-        decal(f"fog-{'r' if sx > 0 else 'l'}", ellipse_pts(sx * 0.6, 0.39, 0.035, 0.03), centre, ahead, proj, "carLamp", coll, offset=0.007, grid=0.012)
+        tag = "r" if sx > 0 else "l"
+        intake = [(sx * x, z) for x, z in INTAKE]
+        recess(f"intake-{tag}", front(intake), centre, ahead, proj, body, 0.05, "carTrim", "carTrim", coll, grid=0.02)
+        decal(f"intake-frame-{tag}", offset_outline(front(intake), 0.012), centre, ahead, proj, "carGrille", coll, offset=0.003, grid=0.02, holes=[offset_outline(front(intake), -0.004)])
+        lattice(f"intake-mesh-{tag}", offset_outline(front(intake), -0.01), centre, ahead, proj, 0.035, 0.03, coll, "carGrille")
+        fx, fz, fr = FOG
+        decal(f"fog-bezel-{tag}", front(ellipse_pts(sx * fx, fz, fr + 0.016, fr + 0.016, 28)), centre, ahead, proj, "carChrome", coll, grid=0.01, inset=0.012, holes=[front(ellipse_pts(sx * fx, fz, fr, fr, 28))])
+        decal(f"fog-{tag}", front(ellipse_pts(sx * fx, fz, fr, fr, 28)), centre, ahead, proj, "carLamp", coll, grid=0.01, inset=0.016)
+        # The chrome-edged L blade above the intake, the F Sport's signature.
+        blade = [(sx * x, z) for x, z in ((0.488, 0.33), (0.512, 0.448), (0.588, 0.535), (0.70, 0.572), (0.70, 0.552), (0.600, 0.518), (0.53, 0.44), (0.508, 0.33))]
+        decal(f"intake-blade-{tag}", front(blade), centre, ahead, proj, "rim", coll, offset=0.005, grid=0.01)
+    # The lower lip across the bumper.
+    lip = mirrored([(0.0, 0.215), (0.50, 0.215), (0.70, 0.232), (0.80, 0.25), (0.82, 0.215), (0.70, 0.19), (0.0, 0.185)])
+    decal("front-lip", front(lip), centre, ahead, proj, "carTrim", coll, offset=0.003, grid=0.03)
     # The front plate (Hong Kong: white), on the lower grille.
-    decal("plate-front", [(-0.26, 0.37), (0.26, 0.37), (0.26, 0.26), (-0.26, 0.26)], centre, ahead, proj, "plateWhite", coll, offset=0.012, grid=0.05)
+    decal("plate-front", [(-0.26, 0.375), (0.26, 0.375), (0.26, 0.265), (-0.26, 0.265)], centre, ahead, proj, "plateWhite", coll, offset=0.01, grid=0.05)
 
 
 def corner(sx, front, theta):
@@ -565,36 +1087,55 @@ def corner(sx, front, theta):
     return d, c
 
 
-def lamps(proj, coll):
+# The headlamp (corner-plane u, z; u runs inboard and forward from the front corner):
+# narrow at the grille's top corner, sweeping back and up along the bonnet's edge onto
+# the wing, with the "check mark" LED running under it.
+HEADLAMP = [(0.30, 0.755), (0.20, 0.787), (0.05, 0.808), (-0.10, 0.82), (-0.25, 0.828), (-0.31, 0.815), (-0.30, 0.775), (-0.20, 0.74), (-0.05, 0.71), (0.10, 0.692), (0.22, 0.698), (0.29, 0.722)]
+HEAD_DRL = [(0.27, 0.716), (0.10, 0.706), (-0.05, 0.722), (-0.20, 0.752), (-0.27, 0.774), (-0.285, 0.765), (-0.21, 0.742), (-0.055, 0.711), (0.10, 0.694), (0.27, 0.704)]
+
+
+def lamps(proj, body, coll):
     for sx in (1, -1):
         tag = "r" if sx > 0 else "l"
-        d, c = corner(sx, True, 32)
-        # The plane's right vector points to the car's right; flip outlines on the left.
+        d, c = corner(sx, True, 34)
+        # The corner plane's right vector runs inboard on the right side, outboard on the left.
         k = 1 if sx > 0 else -1
-        head = [(k * u, z) for u, z in [(-0.30, 0.722), (0.03, 0.748), (0.2, 0.775), (0.25, 0.77), (0.24, 0.738), (0.02, 0.70), (-0.17, 0.668), (-0.3, 0.685)]]
-        decal(f"headlight-{tag}", head, c, d, proj, "carLamp", coll, offset=0.004, depth=0.006, grid=0.02)
-        drl = [
-            (k * u, z) for u, z in [(-0.27, 0.688), (-0.16, 0.675), (0.02, 0.706), (0.2, 0.738), (0.2, 0.746), (0.02, 0.716), (-0.16, 0.684), (-0.27, 0.697)]
-        ]
-        decal(f"drl-{tag}", drl, c, d, proj, "carDrl", coll, offset=0.007, grid=0.01)
-        for i, u in enumerate((-0.06, -0.15)):
-            decal(f"projector-{tag}{i}", ellipse_pts(k * u, 0.722, 0.022, 0.02, 16), c, d, proj, "carChrome", coll, offset=0.006, grid=0.01)
-        d, c = corner(sx, False, 38)
-        tail = [(k * u, z) for u, z in [(-0.27, 0.985), (0.2, 0.995), (0.2, 0.82), (0.1, 0.815), (0.1, 0.925), (-0.27, 0.935)]]
-        decal(f"tail-{tag}", tail, c, d, proj, "carTail", coll, offset=0.004, depth=0.008, grid=0.02)
-        lit = [(k * u, z) for u, z in [(-0.24, 0.968), (0.17, 0.977), (0.17, 0.835), (0.13, 0.833), (0.13, 0.952), (-0.24, 0.952)]]
-        decal(f"tail-lit-{tag}", lit, c, d, proj, "carTailLit", coll, offset=0.008, grid=0.01)
+        flip = lambda pts: [(k * u, z) for u, z in pts]
+        recess(f"headlight-{tag}", flip(HEADLAMP), c, d, proj, body, 0.045, "carGrille", "carLamp", coll, grid=0.015)
+        decal(f"drl-{tag}", flip(HEAD_DRL), c, d, proj, "carDrl", coll, grid=0.008, inset=0.012)
+        for i, (u, z, r) in enumerate(((-0.02, 0.768, 0.04), (-0.15, 0.788, 0.034))):
+            decal(f"projector-bowl-{tag}{i}", flip(ellipse_pts(u, z, r, r * 0.85, 28)), c, d, proj, "carChrome", coll, grid=0.01, inset=0.03)
+            decal(f"projector-{tag}{i}", flip(ellipse_pts(u, z, r * 0.45, r * 0.42, 20)), c, d, proj, "carLamp", coll, grid=0.01, inset=0.022)
+        decal(f"indicator-{tag}", flip([(-0.22, 0.81), (-0.29, 0.818), (-0.295, 0.805), (-0.23, 0.797)]), c, d, proj, "carAmber", coll, grid=0.008, inset=0.02)
+
+
+# The tail lamp (corner-plane u, z, u running inboard from the rear corner): an L, its
+# long arm across the hatch toward the badge, its short leg down the wing's corner.
+TAIL_LAMP = [(0.36, 1.012), (0.36, 0.952), (0.05, 0.942), (-0.10, 0.93), (-0.12, 0.84), (-0.20, 0.835), (-0.26, 0.88), (-0.27, 0.985), (-0.2, 1.01), (0.05, 1.018)]
+TAIL_LIT = [(0.33, 0.998), (0.33, 0.985), (0.03, 0.975), (-0.17, 0.97), (-0.19, 0.86), (-0.205, 0.865), (-0.21, 0.99), (0.03, 0.996)]
+
+
+def rear_lamps(proj, coll):
+    for sx in (1, -1):
+        tag = "r" if sx > 0 else "l"
+        d, c = corner(sx, False, 40)
+        k = 1 if sx > 0 else -1
+        flip = lambda pts: [(-k * u, z) for u, z in pts]
+        decal(f"tail-{tag}", flip(TAIL_LAMP), c, d, proj, "carTail", coll, offset=0.004, depth=0.01, grid=0.015)
+        decal(f"tail-lit-{tag}", flip(TAIL_LIT), c, d, proj, "carTailLit", coll, offset=0.007, grid=0.008)
 
 
 def rear_details(proj, coll):
     behind = (0, 1, 0)
     centre = (0, -3.0, 0)
-    decal("plate-rear", [(-0.186, 0.735), (0.186, 0.735), (0.186, 0.625), (-0.186, 0.625)], centre, behind, proj, "plateYellow", coll, offset=0.006, grid=0.04)
-    ring = ellipse_pts(0, 0.86, 0.06, 0.044)
-    decal("badge-rear", ring, centre, behind, proj, "carChrome", coll, offset=0.005, grid=0.012, holes=[ellipse_pts(0, 0.86, 0.05, 0.036)])
-    decal(
-        "diffuser", mirrored([(0.0, 0.43), (0.62, 0.43), (0.66, 0.36), (0.6, 0.3), (0.0, 0.3)]), centre, behind, proj, "carTrim", coll, offset=0.003, grid=0.04
-    )
+    decal("plate-rear", [(-0.186, 0.80), (0.186, 0.80), (0.186, 0.69), (-0.186, 0.69)], centre, behind, proj, "plateYellow", coll, offset=0.008, grid=0.04)
+    decal("plate-recess", [(-0.22, 0.825), (0.22, 0.825), (0.22, 0.67), (-0.22, 0.67)], centre, behind, proj, "carTrim", coll, offset=0.002, grid=0.04)
+    ring = ellipse_pts(0, 0.93, 0.06, 0.044, 32)
+    decal("badge-rear", ring, centre, behind, proj, "carChrome", coll, offset=0.005, grid=0.012, holes=[ellipse_pts(0, 0.93, 0.05, 0.036, 32)])
+    # The bumper's black lower section, with a red reflector at each end.
+    decal("diffuser", mirrored([(0.0, 0.43), (0.55, 0.43), (0.66, 0.40), (0.72, 0.33), (0.70, 0.26), (0.0, 0.26)]), centre, behind, proj, "carTrim", coll, offset=0.003, grid=0.04)
+    for sx in (1, -1):
+        decal(f"reflector-{'r' if sx > 0 else 'l'}", [(sx * x, z) for x, z in ((0.60, 0.38), (0.69, 0.375), (0.70, 0.355), (0.60, 0.36))], centre, behind, proj, "carTail", coll, offset=0.005, grid=0.01)
 
 
 def side_details(proj, coll):
@@ -603,22 +1144,34 @@ def side_details(proj, coll):
         d = (-sx, 0, 0)
         c = (sx * 2.0, 0, 0)
         k = sx  # the plane's right vector runs forward on the right side, back on the left
-        for name, y, z in (("handle-front", -0.02, 0.93), ("handle-rear", -0.98, 0.965)):
+        for name, y, z in (("handle-front", -0.12, 0.935), ("handle-rear", -0.86, 0.965)):
             pts = [(k * (y + dy), z + dz) for dy, dz in ((-0.065, -0.014), (0.065, -0.014), (0.07, 0.0), (0.065, 0.014), (-0.065, 0.014), (-0.07, 0.0))]
             decal(f"{name}-{tag}", pts, c, d, proj, "carPaint", coll, offset=0.01, depth=0.008, grid=0.02)
-        sill = [(k * y, z) for y, z in ((0.92, 0.29), (-0.92, 0.29), (-0.92, 0.2), (0.92, 0.2))]
-        decal(f"sill-{tag}", sill, c, d, proj, "carTrim", coll, offset=0.002, grid=0.05)
+
+
+MIRROR_AT = (0.955, 0.665, 1.075)  # housing centre (right side), on the window's front corner
 
 
 def mirror(sx, coll):
-    """The door mirror: a white shell on a black arm, its glass facing back."""
+    """
+    The door mirror: a white wedge, rounded at the front and squared off at the back
+    round the glass, deeper at the inboard end, on a short black base at the sail.
+    """
+    cx, cy, cz = MIRROR_AT
     bm = bmesh.new()
-    shell = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
-    for v in shell["verts"]:
-        v.co = Vector((v.co.x * 0.115, v.co.y * 0.075, v.co.z * 0.068))
-        if v.co.y < 0:
-            v.co.y *= 0.25  # flat at the back, where the glass is
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(sx * 0.98, 0.47, 1.075))
+    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=16, radius=1.0)
+    for v in bm.verts:
+        x, y, z = v.co
+        # Superellipse-ish: boxier than a sphere.
+        k = 0.55
+        x = math.copysign(abs(x) ** k, x)
+        z = math.copysign(abs(z) ** k, z)
+        y = math.copysign(abs(y) ** 0.8, y)
+        t = (x + 1) / 2  # 0 inboard … 1 outboard
+        half_h = 0.058 - 0.008 * t
+        depth_f = 0.085 - 0.02 * t  # how far the shell bulges ahead of the glass
+        yy = y * depth_f if y > 0 else y * 0.012
+        v.co = Vector((sx * (cx + x * 0.115), cy + 0.012 + yy, cz + z * half_h + 0.01 * t))
     me = bpy.data.meshes.new("m")
     bm.to_mesh(me)
     bm.free()
@@ -627,17 +1180,26 @@ def mirror(sx, coll):
     for p in o.data.polygons:
         p.use_smooth = True
     coll.objects.link(o)
-    # Glass and arm.
+    # The glass, inset in the back face, and the base from the sail.
     bm = bmesh.new()
-    g = bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.0)
-    for v in g["verts"]:
-        v.co = Vector((sx * 0.98 + v.co.x * 0.1, 0.45, 1.075 + v.co.y * 0.055))
-    bm.faces.ensure_lookup_table()
-    if bm.faces[0].normal.y > 0:
-        bm.faces[0].normal_flip()
-    arm = bmesh.ops.create_cube(bm, size=1.0)
-    for v in arm["verts"]:
-        v.co = Vector((sx * (0.89 + v.co.x * 0.08), 0.48 + v.co.y * 0.06, 1.035 + v.co.z * 0.03))
+    rows = []
+    for j in range(7):
+        row = []
+        for i in range(13):
+            u, w = -1 + 2 * i / 12, -1 + 2 * j / 6
+            x = math.copysign(abs(u) ** 0.6, u) * 0.104
+            z = math.copysign(abs(w) ** 0.6, w) * (0.05 - 0.007 * (u + 1) / 2)
+            row.append(bm.verts.new((sx * (cx + x), cy - 0.002, cz + z + 0.01 * (u + 1) / 2)))
+        rows.append(row)
+    for a_, b_ in zip(rows, rows[1:]):
+        for i in range(12):
+            f = bm.faces.new((a_[i], a_[i + 1], b_[i + 1], b_[i]))
+            if f.normal.y > 0:
+                f.normal_flip()
+    base = bmesh.ops.create_cube(bm, size=1.0)
+    for v in base["verts"]:
+        x, y, z = v.co
+        v.co = Vector((sx * (0.835 + x * 0.06 + (0.01 if x > 0 else 0)), cy + 0.04 + y * (0.1 if x < 0 else 0.06), cz - 0.035 + z * 0.045))
     me = bpy.data.meshes.new("g")
     bm.to_mesh(me)
     bm.free()
@@ -645,36 +1207,63 @@ def mirror(sx, coll):
     a.data.materials.append(mat("carChrome"))
     a.data.materials.append(mat("carTrim"))
     for p in a.data.polygons:
-        p.material_index = 0 if len(p.vertices) == 4 and abs(p.normal.y) > 0.9 and p.center.y < 0.452 else 1
+        p.material_index = 0 if p.center.y < cy + 0.001 and abs(p.normal.y) > 0.8 else 1
     coll.objects.link(a)
 
 
 def spoiler(coll):
-    """The roof spoiler over the hatch glass, and the shark-fin aerial."""
-    ys = [-1.6 - 0.02 * i for i in range(7)]
+    """The roof spoiler, overhanging the rear window, its underside black; the brake lamp under its lip; the aerial."""
+    y0, y1 = ROOF_REAR + 0.04, ROOF_REAR - 0.23
+    n = 10
     bm = bmesh.new()
-    rows = []
-    for i, y in enumerate(ys):
-        t = i / (len(ys) - 1)
-        z = ROOF(-1.6) + 0.004 - 0.05 * t * t
-        w = ROOF_EDGE(-1.6) + 0.03 - 0.02 * t
-        rows.append([bm.verts.new((x, y, z + (0.012 if abs(x) < w * 0.9 else 0))) for x in (-w, -w * 0.9, 0, w * 0.9, w)])
-        rows.append([bm.verts.new((x, y, z - 0.012)) for x in (-w, -w * 0.9, 0, w * 0.9, w)])
-    for a, b in zip(rows[0::2], rows[2::2]):
-        for i in range(4):
-            bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-    for a, b in zip(rows[1::2], rows[3::2]):
-        for i in range(4):
-            bm.faces.new((b[i], b[i + 1], a[i + 1], a[i]))
+    tops, bots = [], []
+    for i in range(n):
+        t = i / (n - 1)
+        y = y0 + (y1 - y0) * t
+        z = ROOF(y0) + 0.004 - 0.045 * t * t
+        th = 0.035 * (1 - t) + 0.01
+        w = ROOF_EDGE(y0) + 0.01 - 0.03 * t * t
+        xs = [-w, -w * 0.97, -w * 0.6, 0.0, w * 0.6, w * 0.97, w]
+        bulge = [0.0, 0.008, 0.016, 0.018, 0.016, 0.008, 0.0]
+        tops.append([bm.verts.new((x, y, z + b_)) for x, b_ in zip(xs, bulge)])
+        bots.append([bm.verts.new((x * 0.995, y, z + b_ * 0.5 - th)) for x, b_ in zip(xs, bulge)])
+    paint, black = [], []
+    for k in range(n - 1):
+        for i in range(6):
+            paint.append(bm.faces.new((tops[k][i], tops[k][i + 1], tops[k + 1][i + 1], tops[k + 1][i])))
+            black.append(bm.faces.new((bots[k + 1][i], bots[k + 1][i + 1], bots[k][i + 1], bots[k][i])))
+    for k in range(n - 1):  # the ends
+        for e in (0, 6):
+            black.append(bm.faces.new((tops[k][e], tops[k + 1][e], bots[k + 1][e], bots[k][e])))
+    for i in range(6):  # the trailing edge
+        black.append(bm.faces.new((tops[-1][i], bots[-1][i], bots[-1][i + 1], tops[-1][i + 1])))
+    for f in black:
+        f.material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new("spoiler")
     bm.to_mesh(me)
     bm.free()
     o = bpy.data.objects.new("spoiler", me)
     o.data.materials.append(mat("carPaint"))
+    o.data.materials.append(mat("carTrim"))
+    for p in o.data.polygons:
+        p.use_smooth = True
     coll.objects.link(o)
+    # The high-mounted brake lamp, under the trailing edge.
+    bm = bmesh.new()
+    yb = y1 + 0.02
+    zb = ROOF(y0) + 0.004 - 0.045 * 0.85 - 0.02
+    q = [bm.verts.new((x, yb, z)) for x, z in ((-0.30, zb), (0.30, zb), (0.30, zb - 0.012), (-0.30, zb - 0.012))]
+    bm.faces.new(q)
+    me = bpy.data.meshes.new("brake-lamp")
+    bm.to_mesh(me)
+    bm.free()
+    hb = bpy.data.objects.new("brake-lamp", me)
+    hb.data.materials.append(mat("carTailLit"))
+    coll.objects.link(hb)
     bm = bmesh.new()
     fin = [(0.0, 0.0), (0.16, 0.0), (0.03, 0.055), (0.0, 0.05)]
-    top = [bm.verts.new((dx, -1.28 - y, ROOF(-1.28) + z)) for dx in (-0.018, 0.018) for (y, z) in fin]
+    top = [bm.verts.new((dx, -1.24 - y, ROOF(-1.24) + z)) for dx in (-0.018, 0.018) for (y, z) in fin]
     for i in range(4):
         j = (i + 1) % 4
         bm.faces.new((top[i], top[j], top[4 + j], top[4 + i]))
@@ -690,8 +1279,8 @@ def spoiler(coll):
 
 # --- The driver's door, the interior behind it, joining up for export ----------------
 
-DOOR_FRONT, DOOR_REAR = 0.66, -0.50
-HINGE = (0.86, 0.64)
+DOOR_FRONT, DOOR_REAR = 0.90, -0.26
+HINGE = (0.86, 0.88)
 
 
 def split_faces(o, keep, name, coll):
@@ -740,7 +1329,7 @@ def driver_door(lower, green, coll):
         return c.x > 0.45 and DOOR_REAR < c.y < DOOR_FRONT and 0.27 < c.z <= TOP(c.y) + 0.005
 
     def in_door_glass(c):
-        return c.x > 0.4 and DOOR_REAR < c.y < SIDE_GLASS[1] - 0.02 and c.z > TOP(c.y) - 0.005 and c.z < ROOF(c.y) - 0.04
+        return c.x > 0.4 and DOOR_REAR < c.y < SIDE_GLASS_FRONT[0] + 0.1 and c.z > TOP(c.y) - 0.005 and c.z < ROOF(c.y) - 0.04
 
     skin = split_faces(lower, in_door_lower, "door-skin", coll)
     glass = split_faces(green, in_door_glass, "door-glass", coll)
@@ -760,10 +1349,10 @@ def interior(coll):
     bm = bmesh.new()
     box = bmesh.ops.create_cube(bm, size=1.0)
     for v in box["verts"]:
-        v.co = Vector((v.co.x * 1.4, -0.75 + v.co.y * 1.7, 0.78 + v.co.z * 0.92))
+        v.co = Vector((v.co.x * 1.4, -0.51 + v.co.y * 1.7, 0.78 + v.co.z * 0.92))
     bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y > 0.05 or f.calc_center_median().x > 0.6], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y > 0.29 or f.calc_center_median().x > 0.6], context="FACES")
     me = bpy.data.meshes.new("interior-shell")
     bm.to_mesh(me)
     bm.free()
@@ -797,19 +1386,19 @@ def interior(coll):
         parts.append(o)
 
     for x in (EYE[0], -EYE[0]):
-        block("seat-cushion", (x, -0.48, 0.42), (0.36, 0.5, 0.11), -6, "leather")
+        block("seat-cushion", (x, -0.24, 0.42), (0.36, 0.5, 0.11), -6, "leather")
         for sx in (1, -1):
-            block("seat-bolster", (x + sx * 0.22, -0.48, 0.45), (0.09, 0.5, 0.15), -6, "interior")
-            block("seat-back-bolster", (x + sx * 0.22, -0.8, 0.8), (0.09, 0.14, 0.62), -18, "interior")
-        block("seat-back", (x, -0.82, 0.78), (0.36, 0.1, 0.6), -18, "leather")
-        block("headrest", (x, -0.95, 1.2), (0.26, 0.09, 0.18), -12, "interior")
+            block("seat-bolster", (x + sx * 0.22, -0.24, 0.45), (0.09, 0.5, 0.15), -6, "interior")
+            block("seat-back-bolster", (x + sx * 0.22, -0.56, 0.8), (0.09, 0.14, 0.62), -18, "interior")
+        block("seat-back", (x, -0.58, 0.78), (0.36, 0.1, 0.6), -18, "leather")
+        block("headrest", (x, -0.71, 1.2), (0.26, 0.09, 0.18), -12, "interior")
     return [shell, dash(coll), steering_wheel(coll)] + parts
 
 
 def dash(coll):
     """A plain dash from the steering wheel to the windscreen base, its top just under the glass."""
     bm = bmesh.new()
-    ys = [0.3 + 0.05 * i for i in range(int((WS_BASE - 0.02 - 0.3) / 0.05) + 1)]
+    ys = [0.54 + 0.05 * i for i in range(int((WS_BASE - 0.02 - 0.54) / 0.05) + 1)]
     half, low = 0.72, 0.58
 
     def top(y):
@@ -833,7 +1422,7 @@ def dash(coll):
 
 def steering_wheel(coll, segments=28, sides=8):
     """A plain rim where the cabin model's wheel is (370 mm across, facing the driver)."""
-    centre = Vector((0.392, 0.186, 0.918))
+    centre = Vector((0.392, 0.426, 0.918))
     facing = (Vector(EYE) - centre).normalized()
     turn = facing.to_track_quat("Z", "Y").to_matrix()
     bm = bmesh.new()
@@ -875,16 +1464,25 @@ def main():
     clear_collection("exterior")
     coll = collection("exterior")
 
-    lower = loft("body-lower", stations(TAIL, NOSE, 44, ends=3), lower_section, True, True, "carPaint", coll)
-    subdivide(lower)
+    ys = dense_stations(TAIL, NOSE, 0.03, fine=((TAIL, TAIL + 0.1), (NOSE - 0.12, NOSE)))
+    lower = loft("body-lower", ys, lower_section, True, True, "carPaint", coll, samples=30)
+    smooth(lower)
     cut_arches(lower, coll)
-    ys = sorted(set(stations(RW_BASE, WS_BASE, 30, ends=2) + GREENHOUSE_BREAKS))
-    green = loft("body-greenhouse", ys, greenhouse_section, False, False, "carPaint", coll, ["carPaint", "carGlass", "carTrim"], greenhouse_material)
-    subdivide(green)
+    smooth(lower)
+    rocker(lower)
+    ys = sorted(set(dense_stations(RW_BASE, WS_BASE, 0.025, fine=((RW_BASE, RW_BASE + 0.05), (WS_BASE - 0.05, WS_BASE))) + GREENHOUSE_BREAKS))
+    green = loft("body-greenhouse", ys, greenhouse_section, False, False, "carPaint", coll, ["carPaint", "carGlass", "carTrim"], samples=18)
+    smooth(green)
+    paint_greenhouse(green)
     open_cabin_top(lower)
     proj = Projector(lower, green)
-    front_details(proj, coll)
-    lamps(proj, coll)
+    windows = side_windows(proj, coll)
+    cut_windows(green, windows)
+    rear_window(proj, green, coll)
+    seams(proj, coll)
+    front_details(proj, lower, coll)
+    lamps(proj, lower, coll)
+    rear_lamps(proj, coll)
     rear_details(proj, coll)
     side_details(proj, coll)
     for sx in (1, -1):
@@ -895,7 +1493,7 @@ def main():
 
     # Join for export: the door (hinged at its leading edge), the interior, and the rest.
     named = {o.name: o for o in coll.objects}
-    door = join([skin, glass, named.get("mirror-r"), named.get("mirror-glass-r"), named.get("handle-front-r")], "door-driver")
+    door = join([skin, glass, named.get("mirror-r"), named.get("mirror-glass-r"), named.get("handle-front-r"), named.get("window-front-r"), named.get("window-frame-front-r"), named.get("window-sail-r")], "door-driver")
     hinge = Vector((HINGE[0], HINGE[1], 0.75))
     door.data.transform(Matrix.Translation(-hinge))
     door.location = hinge

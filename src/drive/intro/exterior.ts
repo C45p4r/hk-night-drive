@@ -35,7 +35,7 @@ import { parkLight } from './light';
 export const EXTERIOR_URL = publicUrl('models/exterior.glb');
 
 /** The driver's door hinge in car space, and how far it opens (radians, outward). */
-const HINGE = new Vector3(0.86, 0.75, -0.64);
+const HINGE = new Vector3(0.86, 0.75, -0.88);
 export const DOOR_OPEN = (62 * Math.PI) / 180;
 
 /** Lamp levels, 0 … 1, set by the intro. */
@@ -235,7 +235,8 @@ function makeMaterials(env: CanvasTexture) {
     carTailLit: lamp('#5a0408', '#ff2024', lamps.tail, 5, { hex: '#ff2024', level: lamps.flash }),
     carAmber: lamp('#6a3a08', '#ff8a12', lamps.flash, 6),
     tyre: standard({ hex: '#0c0c0c', roughness: 0.9, env: 0.05 }),
-    rim: standard({ hex: '#3b3e42', roughness: 0.35, metalness: 0.8, env: 0.8 }),
+    // The F Sport wheels' grey metallic, and the dark chrome round the grille.
+    rim: standard({ hex: '#a3a8ae', roughness: 0.32, metalness: 0.45, env: 1.0 }),
     brake: standard({ hex: '#2a2a2b', roughness: 0.6, metalness: 0.6 }),
     plateWhite: standard({ hex: '#e6e6e0', roughness: 0.5 }),
     plateYellow: standard({ hex: '#f0be12', roughness: 0.5 }),
@@ -331,7 +332,7 @@ export async function loadExterior(setting: Setting = 'park'): Promise<Exterior>
   for (const x of [-1.05, 1.05]) {
     const pool = new Mesh(new PlaneGeometry(1.0, 1.3), poolMat);
     pool.rotation.x = -Math.PI / 2;
-    pool.position.set(x, 0.008, -0.45);
+    pool.position.set(x, 0.008, -0.72);
     pool.renderOrder = 1;
     root.add(pool);
   }
