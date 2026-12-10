@@ -63,7 +63,38 @@ export function fallBackToSimple(reason: ViewReason) {
   $view.set('simple');
 }
 
+// ---------------------------------------------------------------------------
+// Reduce motion: the drive without exterior shots, smear, sway or bumps.
+
+const MOTION_KEY = storageKey('motion');
+
+function initialReduceMotion(): boolean {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(MOTION_KEY);
+  } catch {
+    // Blocked storage: fall back to the OS setting.
+  }
+  if (stored === 'reduced') return true;
+  if (stored === 'full') return false;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** On from the visitor's last choice, else from the OS setting (which also opens on Simple view). */
+export const $reduceMotion = atom(root ? initialReduceMotion() : false);
+
+/** The visitor turned Reduce motion on or off. Remembered for next time. */
+export function chooseReduceMotion(on: boolean) {
+  try {
+    localStorage.setItem(MOTION_KEY, on ? 'reduced' : 'full');
+  } catch {
+    // Not remembered.
+  }
+  $reduceMotion.set(on);
+}
+
 if (root) {
+  $reduceMotion.subscribe((on) => (root.dataset.motion = on ? 'reduced' : 'full'));
   $view.listen(applyViewAttributes);
   $viewReason.listen(applyViewAttributes);
   $driveLive.listen(applyViewAttributes);

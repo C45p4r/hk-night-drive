@@ -1,15 +1,17 @@
 ---
 // The control strip on the passenger side of the dash: Simple view (the still frame)
-// versus the 3D drive, and the sound (music and the car), which is
+// versus the 3D drive, Reduce motion (no exterior shots, smear, sway or bumps; remembered,
+// and on from the start when the OS asks for less motion), and the sound (music and the car), which is
 // off on every visit until turned on here, on the phone, or with M.
 ---
 <div class="controls">
   <button type="button" class="control" data-view-toggle aria-pressed="false">Simple view</button>
+  <button type="button" class="control control--motion" data-motion-toggle aria-pressed="false">Reduce motion</button>
   <button type="button" class="control control--sound" data-sound-toggle aria-pressed="false" aria-keyshortcuts="M">Sound</button>
 </div>
 
 <script>
-  import { $sound, $view, $viewReason, chooseView } from '../drive/state';
+  import { $reduceMotion, $sound, $view, $viewReason, chooseReduceMotion, chooseView } from '../drive/state';
   import { toggleSound } from '../drive/audio/unlock';
 
   const button = document.querySelector<HTMLButtonElement>('[data-view-toggle]');
@@ -25,6 +27,12 @@
   };
   const note = document.querySelector<HTMLElement>('[data-view-note]');
   if (note) $viewReason.subscribe((reason) => (note.textContent = NOTES[reason] ?? ''));
+
+  const motion = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+  if (motion) {
+    $reduceMotion.subscribe((on) => motion.setAttribute('aria-pressed', String(on)));
+    motion.addEventListener('click', () => chooseReduceMotion(!$reduceMotion.get()));
+  }
 
   const sound = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
   if (sound) {
@@ -77,8 +85,8 @@
   .control:hover {
     border-color: var(--hud);
   }
-  /* The sound belongs to the drive; Simple view is silent. */
-  :global(html[data-view='simple']) .control--sound {
+  /* The sound and the motion belong to the drive; Simple view is a still, and silent. */
+  :global(html[data-view='simple']) :is(.control--sound, .control--motion) {
     display: none;
   }
 </style>
