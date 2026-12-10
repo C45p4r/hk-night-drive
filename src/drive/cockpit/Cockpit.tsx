@@ -15,6 +15,7 @@
  * - The steering wheel turns with the car's steering or the visitor's hand
  *   (steering.ts), its pads with it; the indicator stalk flicks up or down while the
  *   indicator is on.
+ * - The door and rear-view mirrors reflect the road behind (mirrors.ts).
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -31,6 +32,9 @@ import { animatePress, displaySize, findPart, lamp, light, type Part, restoreMat
 import { drawPhone, phone } from './phone';
 import { Display, drawAudio, drawClimate } from './screens';
 import { steering, updateSteering } from './steering';
+import { createMirrors } from './mirrors';
+import { $renderInfo } from '../state';
+import type { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 
 const AMBER = new Color('#ffcf3a');
 const RED = new Color('#ff2a30');
@@ -265,6 +269,21 @@ export default function Cockpit({ model }: { model: Object3D }) {
   const gl = useThree((s) => s.gl);
   const get = useThree((s) => s.get);
   const rig = useMemo(() => build(model), [model]);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const mirrors = useMemo(
+    () => createMirrors({ door: findPart(model, 'door-mirror'), rear: findPart(model, 'rear-mirror') }, camera as PerspectiveCamera),
+    [model, camera],
+  );
+  useEffect(() => () => mirrors.dispose(), [mirrors]);
+
+  // The mirrors' views: after the camera, the road and the wet road have moved, before the frame.
+  useFrame(() => {
+    const cabin = scene.getObjectByName('cabin');
+    if (!cabin?.visible || $view.get() !== 'drive') return;
+    const hide = [cabin, scene.getObjectByName('windscreen')].filter((o): o is Object3D => !!o);
+    mirrors.render(gl as unknown as WebGPURenderer, scene as Scene, camera as PerspectiveCamera, $renderInfo.get().tier, hide);
+  }, -9);
   const pointer = useMemo(() => ({ x: 0, y: 0, dirty: false, inside: false, hovered: null as Part | null }), []);
 
   useEffect(() => {

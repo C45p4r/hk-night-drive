@@ -23,7 +23,7 @@ import { city, farFromEye } from './sky';
 import { cityLive } from './live';
 import { buildShoreChunk, SHORE_CHUNK } from './shore';
 
-const BEHIND = 1;
+const BEHIND = 2;
 const AHEAD = 10;
 /** Shore chunks kept, behind and ahead: the shore shows from about a kilometre back to eight ahead. */
 const SHORE_BEHIND = 3;

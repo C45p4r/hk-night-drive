@@ -42,6 +42,9 @@ export const $introReady = atom($intro.get() === 'off');
 /** Levels the intro sets on the drive's look and lights (1 = the drive's own tune). */
 export const introLook = { exposure: 1, ambient: 1, fill: 1 };
 
+/** How far out of line the intro holds the rear-view mirror (radians, as its Euler pitch and yaw), for its reflection. */
+export const introMirror = { yaw: 0, pitch: 0 };
+
 /** Hooks the intro chunk fills in for the cockpit's controls. Each returns true if it took the press. */
 export const introHooks = {
   shift: null as null | (() => boolean),

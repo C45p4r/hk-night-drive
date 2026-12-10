@@ -88,6 +88,12 @@ export function restoreMaterials() {
   }
 }
 
+/** Gives a mesh a material of its own (the mirror glass), put back on unmount. */
+export function replaceMaterial(mesh: Mesh, material: Material) {
+  owned.push({ mesh, original: mesh.material as Material, copy: material });
+  mesh.material = material;
+}
+
 /** Swaps a display mesh's material for one showing `map`. */
 export function showOn(part: Part | null, material: MeshBasicMaterial): boolean {
   const mesh = part?.meshes[0];

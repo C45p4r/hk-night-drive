@@ -1,5 +1,5 @@
 /**
- * The endless road. About seven 100 m tiles exist at once (one behind the car, five
+ * The endless road. About eight 100 m tiles exist at once (two behind the car, for the mirrors, five
  * or six ahead); the tile that falls behind is freed and a new one is built at the
  * front. Every frame each tile is placed relative to the driver's eye on the CPU in
  * double precision, so nothing drifts however long the drive runs.
@@ -24,7 +24,7 @@ import { REFLECT } from '../look/wet';
 /** What shows in the wet road: the bright and the tall, not the road surface itself. */
 const REFLECTS = new Set<RoadMaterial>(['sodium', 'led', 'concrete', 'steel', 'cushion', 'barrier']);
 
-const BEHIND = 1;
+const BEHIND = 2;
 const AHEAD = 5;
 
 type Tile = { k: number; group: Group; world: Matrix4 };
