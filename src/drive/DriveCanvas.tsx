@@ -60,14 +60,14 @@ function FirstFrame() {
 
 /** Applies the quality tier's render resolution and steps down when over budget. */
 function Quality() {
-  const tier = useStore($renderInfo, { keys: ['tier'] }).tier;
+  const { tier, scale } = useStore($renderInfo, { keys: ['tier', 'scale'] });
   const setDpr = useThree((s) => s.setDpr);
   const governor = useRef<TierGovernor>(null);
   useEffect(() => {
     governor.current = new TierGovernor();
     governor.current.start();
   }, []);
-  useEffect(() => setDpr(pixelRatioFor(tier)), [tier, setDpr]);
+  useEffect(() => setDpr(pixelRatioFor(tier, scale)), [tier, scale, setDpr]);
   useFrame((_, dt) => {
     governor.current?.sample(dt);
   });

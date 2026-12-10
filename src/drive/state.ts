@@ -93,4 +93,5 @@ export const $drive = map({
 
 export type Backend = 'webgpu' | 'webgl' | '';
 export type Tier = 'ultra' | 'high' | 'medium';
-export const $renderInfo = map({ backend: '' as Backend, tier: 'high' as Tier });
+/** `scale`: the governor's extra render-resolution factor below Medium (1 = the tier's own). */
+export const $renderInfo = map({ backend: '' as Backend, tier: 'high' as Tier, scale: 1 });
