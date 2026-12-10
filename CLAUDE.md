@@ -69,9 +69,9 @@ Done:
 
 ### Milestone 5: polish and launch
 
-Status (2026-12-09): checkpoints 1 and 2 built on `develop` and waiting for review.
+Status (2026-12-09): checkpoints 1 and 2 are live (Caspar asked for them on `main`); checkpoint 3, the move, is next and needs him.
 
-The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 to go live on 2026-12-09; otherwise merging to `main` stays his call.
+The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 and M5 checkpoints 1–2 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
 1. **Accessibility and SEO.**
    - An accessibility pass against WCAG 2.1 AA (axe plus a manual keyboard and screen-reader walk) over the drive, Simple view, the intro, the visor, the About this drive dialog and the 404 page, with the findings fixed.
