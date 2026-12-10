@@ -28,6 +28,7 @@ Read these first, in order:
 - **Branches:** all work goes on `develop`, in small focused commits pushed as you go. Never commit to or push `main`. Caspar reviews and refines on `develop` and merges to `main` himself.
 - **Gotchas:**
   - `compatibility_date` must not be newer than the date Workers Builds supports.
+  - The Workers Builds deploy doesn't create custom domains from `routes`: on 2026-12-09 it deployed the hk-night-drive.c45p4r.dev route without making the domain, and a local `npx wrangler deploy` (same commit as `main`) did. Pushing a commit that `develop` already built also starts no new check run, though production still deploys.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
   - Learning Hub and Trip Ahead are separate Workers on `learning-hub.c45p4r.dev` and `trip-ahead.c45p4r.dev`. Only the 301s in `public/_redirects` for their old paths belong here; never serve them from this Worker.
   - The Leva panel, stats overlay and the `G` key's T_12831 overlay show only in local dev and on previews with `?tune`, never on the production host (the hostname check in `src/drive/dev/gate.ts`, and the panel code in a lazily loaded chunk).
@@ -85,7 +86,7 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
    - At least 30 fps on a mid-range phone, with automatic resolution drop; touch for the visor and controls.
    - Golden frames at a phone size.
 3. **Launch.**
-   - The drive on its subdomain, hk-night-drive.c45p4r.dev: the custom domain comes from `wrangler.jsonc` on the next deploy of `main`. Check it serves, with the dev tools hidden there.
+   - The drive on its subdomain, hk-night-drive.c45p4r.dev: live in config since 2026-12-09 (custom domain created by a local `wrangler deploy`). Only AAAA records had appeared at first, no A record; confirm both resolve and it serves, with the dev tools hidden there.
    - Later, with Caspar: the root goes to the portfolio (drop the root route here), and optionally rename the Worker to `hk-night-drive` in the dashboard (then `name` in `wrangler.jsonc` must follow).
    - Pass the M5 acceptance checks.
 
