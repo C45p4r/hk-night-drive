@@ -53,7 +53,7 @@ const foliage = (dark: string, light: string, flowers = 0) => {
   let colour = mix(uniform(new Color(dark)), uniform(new Color(light)), smoothstep(-0.35, 0.55, clusters));
   if (flowers > 0) {
     const bracts = smoothstep(0.05, 0.25, mx_noise_float(p.mul(6.3).add(vec3(4.1, 0, 2.7))).add(flowers - 0.5));
-    const magenta = mix(uniform(new Color('#7a0f4a')), uniform(new Color('#c42a7e')), smoothstep(-0.2, 0.6, mx_noise_float(p.mul(17))));
+    const magenta = mix(uniform(new Color('#4a0a2e')), uniform(new Color('#8a1a58')), smoothstep(-0.2, 0.6, mx_noise_float(p.mul(17))));
     colour = mix(colour, magenta, bracts);
   }
   m.colorNode = colour;
@@ -81,7 +81,7 @@ export const roadMat = {
   acrylic: acrylic(),
   planter: lit('#4a4a4c'),
   leaf: foliage('#0f2414', '#3f5f2a'),
-  bougainvillea: foliage('#12260f', '#3a5a26', 0.55),
+  bougainvillea: foliage('#12260f', '#3a5a26', 0.4),
   sodium: glow('#ffb05a'),
   led: glow('#e4ecff'),
 };

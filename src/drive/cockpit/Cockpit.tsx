@@ -18,7 +18,7 @@
  * - The door and rear-view mirrors reflect the road behind (mirrors.ts).
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { type Camera, Color, type Intersection, MathUtils, type Mesh, type Object3D, Quaternion, Raycaster, Vector2, Vector3 } from 'three/webgpu';
 import { car, clockText, flasherOn, illumination, now, START_UP } from '../car';
 import { mat } from '../cabin/materials';
@@ -32,7 +32,7 @@ import { animatePress, displaySize, findPart, lamp, light, type Part, restoreMat
 import { drawPhone, phone } from './phone';
 import { Display, drawAudio, drawClimate } from './screens';
 import { steering, updateSteering } from './steering';
-import { createMirrors } from './mirrors';
+import { createMirrors, type Mirrors } from './mirrors';
 import { $renderInfo } from '../state';
 import type { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 
@@ -271,18 +271,23 @@ export default function Cockpit({ model }: { model: Object3D }) {
   const rig = useMemo(() => build(model), [model]);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
-  const mirrors = useMemo(
-    () => createMirrors({ door: findPart(model, 'door-mirror'), rear: findPart(model, 'rear-mirror') }, camera as PerspectiveCamera),
-    [model, camera],
-  );
-  useEffect(() => () => mirrors.dispose(), [mirrors]);
+  // Per model, made and freed by one effect (so a remount gets fresh targets); the camera is read each frame,
+  // since the driver's camera may replace R3F's default after this mounts.
+  const mirrors = useRef<Mirrors | null>(null);
+  useEffect(() => {
+    mirrors.current = createMirrors({ door: findPart(model, 'door-mirror'), rear: findPart(model, 'rear-mirror') });
+    return () => {
+      mirrors.current?.dispose();
+      mirrors.current = null;
+    };
+  }, [model]);
 
   // The mirrors' views: after the camera, the road and the wet road have moved, before the frame.
   useFrame(() => {
     const cabin = scene.getObjectByName('cabin');
-    if (!cabin?.visible || $view.get() !== 'drive') return;
+    if (!mirrors.current || !cabin?.visible || $view.get() !== 'drive') return;
     const hide = [cabin, scene.getObjectByName('windscreen')].filter((o): o is Object3D => !!o);
-    mirrors.render(gl as unknown as WebGPURenderer, scene as Scene, camera as PerspectiveCamera, $renderInfo.get().tier, hide);
+    mirrors.current.render(gl as unknown as WebGPURenderer, scene as Scene, camera as PerspectiveCamera, $renderInfo.get().tier, hide);
   }, -9);
   const pointer = useMemo(() => ({ x: 0, y: 0, dirty: false, inside: false, hovered: null as Part | null }), []);
 

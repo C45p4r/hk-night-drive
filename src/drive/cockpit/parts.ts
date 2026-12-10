@@ -82,7 +82,8 @@ export function lamp(part: Part | null, key: string): Lamp | null {
 
 /** Puts a mesh's material back to the shared one (on unmount). */
 export function restoreMaterials() {
-  for (const { mesh, original, copy } of owned.splice(0)) {
+  // Newest first, so a mesh swapped more than once ends up with its first material.
+  for (const { mesh, original, copy } of owned.splice(0).reverse()) {
     mesh.material = original;
     copy.dispose();
   }

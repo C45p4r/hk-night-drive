@@ -30,7 +30,7 @@ import {
   type Mesh,
   MeshBasicNodeMaterial,
   type Object3D,
-  type PerspectiveCamera,
+  PerspectiveCamera,
   RenderTarget,
   type Scene,
   Vector2,
@@ -91,6 +91,8 @@ const roundBox = (p: ReturnType<typeof vec2>, centre: [number, number], half: [n
 
 function glassMaterial(kind: Kind, target: RenderTarget, box: Mirror['box'], dim: Mirror['dim']) {
   const material = new MeshBasicNodeMaterial();
+  // Keeps the slot's name, so the glass is still found by it.
+  material.name = 'glass';
   material.colorNode = Fn(() => {
     // Where this pixel is across the mirror's box (0…1, left to right and top to bottom on screen).
     const local = vec2(screenUV.x.sub(box.x).div(box.z.sub(box.x)), screenUV.y.sub(box.y).div(box.w.sub(box.y)));
@@ -118,14 +120,14 @@ function glassMaterial(kind: Kind, target: RenderTarget, box: Mirror['box'], dim
   return material;
 }
 
-function makeMirror(kind: Kind, part: Part | null, camera: PerspectiveCamera): Mirror | null {
+function makeMirror(kind: Kind, part: Part | null): Mirror | null {
   const mesh = part?.meshes.find((m) => (m.material as { name?: string }).name === 'glass');
   if (!mesh) return null;
   const target = new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
   const box = boxUniform();
   const dim = dimUniform();
   replaceMaterial(mesh, glassMaterial(kind, target, box, dim));
-  const mirrorCamera = camera.clone() as PerspectiveCamera;
+  const mirrorCamera = new PerspectiveCamera();
   mirrorCamera.matrixAutoUpdate = false;
   mirrorCamera.matrixWorldAutoUpdate = false;
   // Its projection is built from ours, which the renderer has already made reversed-depth (see WetRoad.tsx).
@@ -182,8 +184,8 @@ function plane(mesh: Mesh, eye: Vector3) {
 
 export type Mirrors = ReturnType<typeof createMirrors>;
 
-export function createMirrors(parts: { door: Part | null; rear: Part | null }, camera: PerspectiveCamera) {
-  const list = [makeMirror('door', parts.door, camera), makeMirror('rear', parts.rear, camera)].filter((m): m is Mirror => !!m);
+export function createMirrors(parts: { door: Part | null; rear: Part | null }) {
+  const list = [makeMirror('door', parts.door), makeMirror('rear', parts.rear)].filter((m): m is Mirror => !!m);
   let frame = 0;
 
   /** Renders the mirrors' views, before the frame itself. `hide` are the objects the mirrors don't see. */
