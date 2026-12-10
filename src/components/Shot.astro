@@ -1,0 +1,83 @@
+---
+// The page layer of the exterior shots on the road (src/drive/shots): letterbox bars
+// while a shot plays, and the rule that any key, click or tap ends it at once. That
+// press only ends the shot; it doesn't also steer, press a control or open the visor.
+// While a shot plays, <html data-shot> names it, and the visor and HUD step aside.
+---
+<div class="shot-bars" aria-hidden="true"><span></span><span></span></div>
+
+<script>
+  import { $shot, endShot } from '../drive/shots/state';
+
+  const root = document.documentElement;
+  $shot.subscribe((kind) => {
+    if (kind) root.dataset.shot = kind;
+    else delete root.dataset.shot;
+  });
+
+  let swallowClick = 0;
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!$shot.get() || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      endShot();
+    },
+    { capture: true },
+  );
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!$shot.get()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      swallowClick = performance.now();
+      endShot();
+    },
+    { capture: true },
+  );
+  addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() - swallowClick > 600) return;
+      swallowClick = 0;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
+</script>
+
+<style>
+  .shot-bars span {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    height: 11vh;
+    background: #000;
+    pointer-events: none;
+    transition: transform 0.35s ease;
+  }
+  .shot-bars span:first-child {
+    top: 0;
+    transform: translateY(-100%);
+  }
+  .shot-bars span:last-child {
+    bottom: 0;
+    transform: translateY(100%);
+  }
+  :global(html[data-shot]) .shot-bars span {
+    transform: none;
+  }
+  /* The driver's things belong to the seat: the visor's card steps aside while outside. */
+  :global(html[data-shot]) :is(.visor, .title__note) {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shot-bars span {
+      transition: none;
+    }
+  }
+</style>

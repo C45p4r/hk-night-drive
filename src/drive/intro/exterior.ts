@@ -80,6 +80,74 @@ function ceilingEnvironment(): CanvasTexture {
   return t;
 }
 
+/**
+ * A painted night on the Corridor for the paint and glass to reflect on the road: the
+ * violet-black sky with the sodium lamps overhead, the city's windows and neon along the
+ * horizon, and the wet road below catching their streaks.
+ */
+function cityEnvironment(): CanvasTexture {
+  const W = 512;
+  const H = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a0b1c');
+  g.addColorStop(0.44, '#1c1530');
+  g.addColorStop(0.5, '#120e1c');
+  g.addColorStop(0.56, '#07080d');
+  g.addColorStop(1, '#030305');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // A fixed pattern (no RNG: it's a painted backdrop, the same every visit).
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // The city along the horizon: towers of lit windows, a few neon panels.
+  for (let x = 0; x < W; ) {
+    const w = 6 + rand() * 18;
+    const h = 8 + rand() * 46;
+    ctx.fillStyle = '#0b0a14';
+    ctx.fillRect(x, 128 - h, w, h);
+    for (let y = 128 - h + 2; y < 126; y += 3) {
+      for (let wx = x + 1; wx < x + w - 1; wx += 2.5) {
+        if (rand() < 0.35) {
+          ctx.fillStyle = rand() < 0.7 ? '#e8c27a' : '#cfe0ff';
+          ctx.fillRect(wx, y, 1.2, 1.4);
+        }
+      }
+    }
+    if (rand() < 0.3) {
+      ctx.fillStyle = ['#ff2a6d', '#25e6ff', '#ff9a1f', '#2bff88'][Math.floor(rand() * 4)]!;
+      ctx.fillRect(x + 1, 128 - h * (0.3 + rand() * 0.5), Math.max(2, w * 0.5), 3 + rand() * 5);
+    }
+    x += w + rand() * 4;
+  }
+  // Sodium lamps overhead, in two rows along the road ahead and behind.
+  for (const y of [70, 92]) {
+    for (let x = 18; x < W; x += 64) {
+      ctx.fillStyle = '#ffb35a';
+      ctx.beginPath();
+      ctx.ellipse(x + (y === 92 ? 32 : 0), y, 4, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Their streaks in the wet road.
+  ctx.globalAlpha = 0.35;
+  for (let x = 18; x < W; x += 32) {
+    const s = ctx.createLinearGradient(0, 140, 0, 230);
+    s.addColorStop(0, '#ff9a40');
+    s.addColorStop(1, 'rgba(255,154,64,0)');
+    ctx.fillStyle = s;
+    ctx.fillRect(x - 1.5, 140, 3, 90);
+  }
+  ctx.globalAlpha = 1;
+  const t = new CanvasTexture(canvas);
+  t.mapping = EquirectangularReflectionMapping;
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
 function radial(inner: string, outer: string): CanvasTexture {
   const S = 128;
   const canvas = document.createElement('canvas');
@@ -199,13 +267,16 @@ function pivot(child: Object3D, at: Vector3, name: string): Group {
   return p;
 }
 
-export async function loadExterior(): Promise<Exterior> {
+/** Where the car is seen: the car park (the intro) or the night road (the exterior shots). */
+export type Setting = 'park' | 'road';
+
+export async function loadExterior(setting: Setting = 'park'): Promise<Exterior> {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
   ]);
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(EXTERIOR_URL);
-  const env = ceilingEnvironment();
+  const env = setting === 'road' ? cityEnvironment() : ceilingEnvironment();
   const mats = makeMaterials(env);
   const textures: CanvasTexture[] = [env];
   const unknown = new Set<string>();

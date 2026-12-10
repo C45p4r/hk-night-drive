@@ -24,7 +24,7 @@ import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
 import { $intro, $introReady, introHidesRoad } from './intro/state';
-import { $cabinReady, $cockpitReady, $driveLive, $renderInfo, $sound } from './state';
+import { $cabinReady, $cockpitReady, $driveLive, $reduceMotion, $renderInfo, $sound } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
@@ -98,6 +98,23 @@ function IntroLoader() {
   return (
     <Suspense fallback={null}>
       <Intro />
+    </Suspense>
+  );
+}
+
+// The exterior shots: their own chunk, fetched once the drive is on screen, unless Reduce
+// motion is on (then when it's turned off), and kept after that.
+const Shots = lazy(() => import('./shots/Shots'));
+
+function ShotsLoader() {
+  const live = useStore($driveLive);
+  const reduced = useStore($reduceMotion);
+  const wanted = useRef(false);
+  if (live && !reduced) wanted.current = true;
+  if (!wanted.current) return null;
+  return (
+    <Suspense fallback={null}>
+      <Shots />
     </Suspense>
   );
 }
@@ -186,6 +203,7 @@ export default function DriveCanvas() {
       <Cabin />
       <Spill />
       <IntroLoader />
+      <ShotsLoader />
       <VisorLinks />
       <Post />
       <SoundLoader />
