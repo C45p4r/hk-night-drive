@@ -24,6 +24,10 @@ import playlist from '../data/playlist.json';
     </p>
 
     <h3>Controls</h3>
+    <p class="touch-only">
+      On a touch screen the car drives itself the whole way. Tap the cabin’s buttons, the centre screen and the phone to
+      use them. With a keyboard:
+    </p>
     <dl class="keys">
       <div><dt><kbd>W</kbd> <kbd>↑</kbd></dt><dd>Speed up</dd></div>
       <div><dt><kbd>S</kbd> <kbd>↓</kbd></dt><dd>Slow down</dd></div>
@@ -234,6 +238,16 @@ import playlist from '../data/playlist.json';
   .panel__body ul {
     margin: 0 0 1em;
     padding-left: 1.2em;
+  }
+
+  /* Said only where the screen is the pointer (phones, tablets). */
+  .touch-only {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .touch-only {
+      display: block;
+    }
   }
 
   /* The controls: keys on the left, what they do on the right. */

@@ -62,9 +62,10 @@ const jsonLd = JSON.stringify({
     <link rel="icon" href={publicUrl('favicon.svg')} type="image/svg+xml" />
     <link rel="preload" as="image" href={publicUrl('lite-poster.svg')} type="image/svg+xml" />
     <!--
-      Pick the view before first paint: Simple view for a remembered choice, reduced
-      motion, or a portrait phone; otherwise the drive (the island may still fall back
-      if the browser has neither WebGPU nor WebGL 2). ?view=simple|drive overrides.
+      Pick the view before first paint: Simple view for a remembered choice or reduced
+      motion; otherwise the drive, phones included (the island may still fall back if the
+      browser has neither WebGPU nor WebGL 2, or the device can't hold the frame rate).
+      ?view=simple|drive overrides.
       Then the car park intro: the first visit to the home page in the drive view gets
       the title card and the intro (?intro=0 skips it, ?intro=1 forces it); golden
       frame 1 opens straight onto it, other golden frames skip it.
@@ -80,7 +81,6 @@ const jsonLd = JSON.stringify({
         if (choice === 'simple') { view = 'simple'; reason = 'chosen'; }
         else if (choice !== 'drive') {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view = 'simple'; reason = 'reduced-motion'; }
-          else if (matchMedia('(max-width: 767px) and (orientation: portrait)').matches) { view = 'simple'; reason = 'phone'; }
         }
         root.dataset.view = view;
         root.dataset.viewReason = reason;

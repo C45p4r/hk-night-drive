@@ -18,7 +18,7 @@ export const $visorHover = atom<string | null>(null);
 // View: the 3D drive, or Simple view (Lite: the still poster, with the visor card).
 
 export type View = 'drive' | 'simple';
-export type ViewReason = '' | 'chosen' | 'reduced-motion' | 'phone' | 'no-webgl';
+export type ViewReason = '' | 'chosen' | 'reduced-motion' | 'no-webgl' | 'slow';
 
 const VIEW_KEY = storageKey('view');
 const root = typeof document === 'undefined' ? null : document.documentElement;
