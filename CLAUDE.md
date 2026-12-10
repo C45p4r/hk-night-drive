@@ -29,6 +29,7 @@ Read these first, in order:
 - **Gotchas:**
   - `compatibility_date` must not be newer than the date Workers Builds supports.
   - The Workers Builds deploy doesn't create custom domains from `routes`: on 2026-12-09 it deployed the hk-night-drive.c45p4r.dev route without making the domain, and a local `npx wrangler deploy` (same commit as `main`) did. Pushing a commit that `develop` already built also starts no new check run, though production still deploys.
+  - `workers_dev` and `preview_urls` must stay `true` in `wrangler.jsonc`: with routes set and these left out, a `wrangler deploy` turns off the branch previews (`develop-c45p4r-dev.casparleung0219.workers.dev` then answers with error 1042). `npx wrangler triggers deploy` after a build applies trigger settings without deploying code.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
   - Learning Hub and Trip Ahead are separate Workers on `learning-hub.c45p4r.dev` and `trip-ahead.c45p4r.dev`. Only the 301s in `public/_redirects` for their old paths belong here; never serve them from this Worker.
   - The Leva panel, stats overlay and the `G` key's T_12831 overlay show only in local dev and on previews with `?tune`, never on the production host (the hostname check in `src/drive/dev/gate.ts`, and the panel code in a lazily loaded chunk).
