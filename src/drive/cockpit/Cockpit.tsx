@@ -19,7 +19,7 @@ import { type Camera, Color, type Intersection, type Mesh, type Object3D, Raycas
 import { car, clockText, flasherOn, illumination, now, START_UP } from '../car';
 import { mat } from '../cabin/materials';
 import { isProductionHost } from '../dev/gate';
-import { drive, laneChangeState } from '../sim';
+import { drive, signalDir } from '../sim';
 import { introBlocksCockpit } from '../intro/state';
 import { $cockpitReady, $view } from '../state';
 import { CONTROLS, labelOf, pressControl, type Press, screenHooks } from './controls';
@@ -140,7 +140,7 @@ function update(rig: Rig, dt: number, time: number) {
   lamps.seat.forEach((l, i) => light(l, ORANGE, on ? SEAT_LEVELS[car.seatHeat[i]] : 0));
   light(lamps.pLamp, LIME, power !== 'off' && drive.phase === 'parked' ? 2 * illum : 0);
   light(lamps.dim, GREEN, car.autoDim ? 1.4 * illum : 0);
-  const right = flasherOn() && (car.hazard || (on && laneChangeState().dir > 0));
+  const right = flasherOn() && (car.hazard || (on && signalDir() > 0));
   light(lamps.repeater, REPEATER, right ? 5 : 0);
   mat.hazard.color.copy(rig.arrows.red).multiplyScalar(0.06 + 0.94 * illum);
   mat.powerRing.color.copy(rig.arrows.blue).multiplyScalar(0.06 + 0.94 * illum);

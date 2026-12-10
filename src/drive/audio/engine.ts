@@ -24,7 +24,7 @@
 import { car, flasherOn, rainScale } from '../car';
 import { rain, STROKE } from '../look/rain';
 import { rng } from '../rng';
-import { drive, laneChangeState } from '../sim';
+import { drive, signalDir } from '../sim';
 import { $about } from '../state';
 import { ambience } from './unlock';
 
@@ -220,7 +220,7 @@ export class CarSound {
     this.joint = j;
 
     // Indicator relay: tick on, tock off.
-    const signalling = car.hazard || (on && laneChangeState().dir !== 0);
+    const signalling = car.hazard || (on && signalDir() !== 0);
     const lit = signalling && flasherOn();
     if (lit !== this.flasher && (signalling || this.flasher)) {
       this.hit(

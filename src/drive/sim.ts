@@ -2,9 +2,13 @@
  * The drive simulation. The car never really moves: it has a distance `s` along the
  * endless road and a (fractional) lane, and the world is drawn relative to it.
  *
- * - Autopilot cruises the mainline's left lane (HOME_LANE) at `tune.drive.autopilotKmh`
+ * - Autopilot cruises the mainline's left lane (HOME_LANE) at about
+ *   `tune.drive.autopilotKmh`, drifting a few km/h either side as a driver's foot does,
  *   and takes no exits.
- * - W/S (↑/↓) accelerate and brake; A/D (←/→) change one lane per press, smoothly.
+ * - W/S (↑/↓) accelerate and brake; let go of both and the car coasts down (more
+ *   in B, the engine-braking gear). A/D (←/→) ask for a lane change: the indicator
+ *   flashes first (`signalLeadS`), then the car moves across on a minimum-jerk path
+ *   that keeps its sideways speed if the change is redirected halfway.
  * - Any key takes over; after `autopilotResumeS` without input, autopilot returns,
  *   easing back to its lane where the lines allow it.
  * - Lane changes between the exit lane and the mainline only start if they finish
@@ -24,6 +28,7 @@ import { canCrossSlipLine, GANTRY_S, gantryAhead, HOME_LANE, LANES, LAYBY_S, lan
 import { car, pace, startCar } from './car';
 import type { Gear, Lane, Phase } from './state';
 import { tune } from './tunables';
+import { noise1 } from './rng';
 import { CAR_LENGTH, laneBusy, leadIn } from './traffic/state';
 
 /** The driver's eye relative to the car's centre on the road: right-hand drive. */
@@ -39,16 +44,33 @@ const CLEAR_AHEAD = 12;
 /** Following: the gap kept at a standstill (m) and the time gap (s). */
 const GAP_MIN = 6;
 const HEADWAY = 1.6;
+/** A signalled lane change that can't start (traffic alongside) is given up after this long (s). */
+const SIGNAL_GIVE_UP = 6;
+/** Coasting: rolling resistance (m/s²) and air drag (per (m/s)²), and B's extra engine braking (m/s²). */
+const ROLL = 0.18;
+const DRAG = 0.00045;
+const ENGINE_BRAKE = 0.75;
+/** Autopilot eases its speed rather than using the full accelerator (m/s²). */
+const AUTOPILOT_ACCEL = 0.55;
+const cruiseDrift = noise1('cruise-drift');
 
 export const drive = {
   s: LOOP + 40,
   /** m/s */
   v: 70 / 3.6,
-  /** Lane change: from → to over `duration` seconds; `t` in [0, 1]. */
+  /**
+   * Lane change: from → to over `duration` seconds; `t` in [0, 1]. `w` is the sideways
+   * speed it started with (lanes per whole change), so a change redirected halfway
+   * carries on smoothly instead of stopping dead first.
+   */
   from: HOME_LANE,
   to: HOME_LANE,
   t: 1,
   duration: 1,
+  w: 0,
+  /** The indicator, on ahead of a lane change: −1 left, +1 right, 0 off; and since when (s). */
+  signal: 0 as -1 | 0 | 1,
+  signalSince: 0,
   /** Seconds since the drive started. */
   time: 0,
   lastInput: -Infinity,
@@ -70,18 +92,40 @@ export const drive = {
   attitudeReady: false,
 };
 
-const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+/**
+ * The minimum-jerk path across: from `from` with sideways speed `w` (lanes per whole
+ * change) to `to`, arriving with no sideways speed or acceleration. With w = 0 it is
+ * the usual smootherstep.
+ */
+function path(t: number): number {
+  const h = drive.to - drive.from;
+  const w = drive.w;
+  const t3 = t * t * t;
+  return drive.from + w * t + (10 * h - 6 * w) * t3 + (-15 * h + 8 * w) * t3 * t + (6 * h - 3 * w) * t3 * t * t;
+}
 
 /** The (fractional) lane `dt` seconds from now, following the current lane change. */
 export function laneAt(dt = 0): number {
-  if (drive.from === drive.to) return drive.to;
-  const t = Math.min(1, drive.t + dt / drive.duration);
-  return drive.from + (drive.to - drive.from) * ease(Math.max(0, t));
+  if (drive.from === drive.to && drive.w === 0) return drive.to;
+  return path(Math.max(0, Math.min(1, drive.t + dt / drive.duration)));
+}
+
+/** Sideways speed now, in lanes per second. */
+function laneSpeed(): number {
+  if (drive.t >= 1) return 0;
+  const e = 1e-3;
+  return (path(Math.min(1, drive.t + e)) - path(Math.max(0, drive.t - e))) / ((Math.min(1, drive.t + e) - Math.max(0, drive.t - e)) * drive.duration);
+}
+
+/** The indicator now: −1 left, +1 right, 0 off. On while signalling and while moving across. */
+export function signalDir(): number {
+  if (drive.signal) return drive.signal;
+  return laneChangeState().dir;
 }
 
 /** Lane-change progress 0…1 and direction (−1 left, +1 right), for the head-turn. */
 export function laneChangeState(): { progress: number; dir: number } {
-  if (drive.from === drive.to || drive.t >= 1) return { progress: 1, dir: 0 };
+  if (drive.t >= 1 || Math.abs(drive.to - drive.from) < 0.05) return { progress: 1, dir: 0 };
   return { progress: drive.t, dir: Math.sign(drive.to - drive.from) };
 }
 
@@ -90,23 +134,55 @@ export function touch() {
   drive.autopilot = false;
 }
 
-/** Ask for a lane change one lane left (−1) or right (+1). Returns false if not allowed now. */
-export function changeLane(dir: -1 | 1): boolean {
-  if (drive.phase === 'parked') return false;
+/** Why a lane change one lane toward `dir` can't happen at all (not just not yet), or '' if it can. */
+function laneBlocked(dir: -1 | 1, lead: number): string {
+  if (drive.phase === 'parked') return 'parked';
   const current = laneAt();
   const target = Math.min(LANES, Math.max(1, Math.round(drive.to) + dir));
-  if (target === Math.round(drive.to)) return false;
+  if (target === Math.round(drive.to)) return 'edge';
   // On the way into the lay-by the car stays on the slip road, and doesn't move at the last moment.
-  if (drive.phase === 'exiting' && (target > SLIP_LANES || drive.parkS - drive.s < PARK_LANE_LOCK)) return false;
+  if (drive.phase === 'exiting' && (target > SLIP_LANES || drive.parkS - drive.s < PARK_LANE_LOCK + drive.v * lead)) return 'exiting';
   const crosses = current <= SLIP_LANES ? target > SLIP_LANES : target <= SLIP_LANES;
-  if (crosses && !canCrossSlipLine(drive.s, drive.v * tune.drive.laneChangeS)) return false;
+  if (crosses && !canCrossSlipLine(drive.s, drive.v * (tune.drive.laneChangeS + lead))) return 'solid line';
+  return '';
+}
+
+/** Moves across one lane toward `dir` now, if the lane is clear. */
+function startLaneChange(dir: -1 | 1): boolean {
+  if (laneBlocked(dir, 0)) return false;
+  const target = Math.round(drive.to) + dir;
   // Never into a vehicle alongside, or just behind or ahead.
   if (laneBusy(target, drive.s - CAR_LENGTH / 2 - CLEAR_BEHIND, drive.s + CAR_LENGTH / 2 + CLEAR_AHEAD)) return false;
+  const current = laneAt();
+  const speed = laneSpeed();
+  drive.duration = (tune.drive.laneChangeS * Math.max(0.6, Math.abs(target - current))) / Math.sqrt(pace());
+  drive.w = speed * drive.duration;
   drive.from = current;
   drive.to = target;
-  drive.duration = (tune.drive.laneChangeS * Math.max(0.5, Math.abs(target - current))) / Math.sqrt(pace());
   drive.t = 0;
   drive.lastLaneChange = drive.time;
+  return true;
+}
+
+/**
+ * Ask for a lane change one lane left (−1) or right (+1): the indicator comes on and
+ * the car moves across once it has flashed for `signalLeadS` and the lane is clear.
+ * Asking the other way cancels a signal that hasn't started moving. Returns false if
+ * no lane change can happen there at all (the edge of the road, a solid line).
+ */
+export function changeLane(dir: -1 | 1): boolean {
+  if (drive.signal === -dir) {
+    drive.signal = 0;
+    return true;
+  }
+  // Already moving across that way with the indicator on: the next lane follows straight on.
+  const moving = laneChangeState().dir === dir;
+  if (drive.signal === dir) return true;
+  if (laneBlocked(dir, tune.drive.signalLeadS)) return false;
+  // The indicator starts on a lit flash.
+  if (!drive.signal && !moving && !car.hazard) car.flasherT = 0;
+  drive.signal = dir;
+  drive.signalSince = moving ? drive.time - tune.drive.signalLeadS : drive.time;
   return true;
 }
 
@@ -165,12 +241,17 @@ export function step(dt: number) {
     // Hold speed until the braking curve to the lay-by bites, then follow it down.
     const cap = Math.sqrt(2 * d.parkDecel * Math.max(0, drive.parkS - drive.s));
     drive.v = Math.min(drive.v, cap);
-  } else if (drive.pedal > 0) drive.v = Math.min(max, drive.v + d.accel * pace() * dt);
+  } else if (drive.pedal > 0 && car.gear !== 'N') drive.v = Math.min(max, drive.v + d.accel * pace() * dt);
   else if (drive.pedal < 0) drive.v = Math.max(min, drive.v - d.brake * pace() * dt);
   else if (drive.autopilot) {
-    const target = d.autopilotKmh / 3.6;
-    const rate = (drive.v < target ? d.accel : d.brake * 0.5) * pace() * dt;
+    // A foot on the pedal, not a speed limiter: the speed wanders a few km/h around the set one.
+    const target = (d.autopilotKmh + d.autopilotDriftKmh * cruiseDrift(drive.time / 26)) / 3.6;
+    const rate = (drive.v < target ? AUTOPILOT_ACCEL * pace() : d.brake * 0.4) * dt;
     drive.v += Math.max(-rate, Math.min(rate, target - drive.v));
+  } else {
+    // Off the pedals: rolling resistance and drag slow the car, and B adds engine braking.
+    const decel = ROLL + DRAG * drive.v * drive.v + (car.gear === 'B' ? ENGINE_BRAKE : 0);
+    drive.v = Math.max(Math.min(min, drive.v), drive.v - decel * d.coast * dt);
   }
 
   // Keep a safe distance behind the vehicle ahead in the lane (or lanes, mid-change).
@@ -184,9 +265,22 @@ export function step(dt: number) {
   }
 
   // Lane change progress.
-  if (drive.from !== drive.to) {
+  if (drive.t < 1) {
     drive.t = Math.min(1, drive.t + dt / drive.duration);
-    if (drive.t >= 1) drive.from = drive.to;
+    if (drive.t >= 1) {
+      drive.from = drive.to;
+      drive.w = 0;
+    }
+  }
+
+  // The indicator: once it has flashed long enough, move across as soon as the lane is clear
+  // (and the last change is nearly done); give up if it never clears.
+  if (drive.signal) {
+    const dir = drive.signal;
+    const waited = drive.time - drive.signalSince;
+    if (laneBlocked(dir, 0)) drive.signal = 0;
+    else if (waited >= tune.drive.signalLeadS && drive.t > 0.7 && startLaneChange(dir)) drive.signal = 0;
+    else if (waited > SIGNAL_GIVE_UP) drive.signal = 0;
   }
 
   // Autopilot heads back to its lane (or, pulling over, to the exit lane), one lane at a time, where allowed.
@@ -197,7 +291,7 @@ export function step(dt: number) {
     const lead = leadIn(front, [lane]);
     return !!lead && lead.gap < within && lead.v < cruising - 1.5;
   };
-  if (resumable && drive.autopilot && drive.from === drive.to && drive.time - drive.lastLaneChange > 1.5) {
+  if (resumable && drive.autopilot && drive.from === drive.to && !drive.signal && drive.time - drive.lastLaneChange > 1.5) {
     if (!car.pullOver && drive.to < LANES && drive.to > SLIP_LANES && slowAhead(drive.to, 45) && drive.time - drive.lastLaneChange > 3) {
       // Overtake on the right.
       changeLane(1);
@@ -213,7 +307,7 @@ export function step(dt: number) {
 
   // Pulling over: on the slip road (past the gantry, in the exit lane) with room to stop before the lay-by, head into it.
   const l = loopS(drive.s);
-  if (resumable && car.pullOver && drive.from === drive.to && drive.to <= SLIP_LANES && l >= GANTRY_S && l < LAYBY_S) {
+  if (resumable && car.pullOver && drive.from === drive.to && !drive.signal && drive.to <= SLIP_LANES && l >= GANTRY_S && l < LAYBY_S) {
     if (LAYBY_S - l >= (drive.v * drive.v) / (2 * d.parkDecel)) {
       drive.phase = 'exiting';
       drive.autopilot = false;
@@ -228,6 +322,8 @@ export function step(dt: number) {
     drive.phase = 'parked';
     drive.from = drive.to = Math.min(SLIP_LANES, Math.max(1, Math.round(drive.to)));
     drive.t = 1;
+    drive.w = 0;
+    drive.signal = 0;
   }
 
   drive.accel += ((drive.v - v0) / dt - drive.accel) * (1 - Math.exp(-dt / 0.35));
@@ -304,10 +400,10 @@ export function readout() {
     lane: Math.min(LANES, Math.max(1, Math.round(laneAt()))) as Lane,
     autopilot: drive.autopilot,
     phase: drive.phase,
-    gear: (parked ? 'P' : 'D') as Gear,
+    gear: (parked ? 'P' : car.gear) as Gear,
     gantryMetres: ahead <= 400 && drive.phase !== 'exiting' && !parked ? ahead : -1,
-    /** The indicator for the lane change under way: −1 left, 1 right, 0 none. */
-    signal: laneChangeState().dir,
+    /** The indicator: −1 left, 1 right, 0 none (signalling ahead of a lane change, and during it). */
+    signal: signalDir(),
   };
 }
 
@@ -317,6 +413,8 @@ export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
   drive.v = kmh / 3.6;
   drive.from = drive.to = HOME_LANE;
   drive.t = 1;
+  drive.w = 0;
+  drive.signal = 0;
   drive.pedal = 0;
   drive.accel = 0;
   drive.phase = 'cruise';
@@ -337,7 +435,9 @@ export function placeCar(p: DrivePreset) {
   drive.from = p.from;
   drive.to = p.to;
   drive.t = p.from === p.to ? 1 : p.t;
-  drive.duration = tune.drive.laneChangeS * Math.max(0.5, Math.abs(p.to - p.from));
+  drive.w = 0;
+  drive.signal = 0;
+  drive.duration = tune.drive.laneChangeS * Math.max(0.6, Math.abs(p.to - p.from));
   const parked = !!p.pulledOver;
   drive.phase = parked ? 'parked' : 'cruise';
   drive.parkS = parked ? p.s : 0;

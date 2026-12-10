@@ -45,6 +45,12 @@ export const car = {
   /** Set off again as soon as the car is ready (a page closed while it was off). */
   pendingRejoin: false,
   mode: 'NORMAL' as DriveMode,
+  /**
+   * The shift lever's gear while driving (P is the P switch, shown while parked): D, B
+   * (engine braking: the car slows harder off the pedals), N (no drive) or R (only
+   * from a standstill, and there's nowhere to reverse to).
+   */
+  gear: 'D' as 'R' | 'N' | 'D' | 'B',
   ev: false,
   trcOff: false,
   hazard: false,
