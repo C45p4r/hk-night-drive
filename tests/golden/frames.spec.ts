@@ -10,15 +10,16 @@
  * Frames: 1 (the car park intro's approach, before the first click), 2 (start-up, 1.2 s
  * after START, pulled over at the lay-by), 3 (lane 2, gantry 150 m ahead), 3b (40 m),
  * 4 (halfway through a lane change on the mainline, lane 2 to 3), 5 (pulled over at
- * the lay-by, About this drive open on the HUD as a modal dialog). The clock reads
- * 1:30 in all of them.
+ * the lay-by, About this drive open on the HUD as a modal dialog), and the exterior
+ * shots, each held at one moment: 6 (the drone pull-up joining the Corridor), 7 (the
+ * tracking shot at the lay-by), 8 (the chase pulling out). The clock reads 1:30 in all of them.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEED = 1997;
 const TIERS = ['high', 'medium'] as const;
-const FRAMES = ['1', '2', '3', '3b', '4', '5'] as const;
+const FRAMES = ['1', '2', '3', '3b', '4', '5', '6', '7', '8'] as const;
 /** Frame 5 opens About this drive from the address, as the visor card's link does. */
 const HASH: Record<string, string> = { '5': '#about' };
 const PHOTO = { width: 1344, cx: 672, cy: 448, lensShiftY: 0.0622 };
@@ -64,6 +65,11 @@ for (const tier of TIERS) {
         expect(snapshot.power).toBe('starting');
       } else {
         expect(snapshot.power).toBe('on');
+      }
+
+      if (['6', '7', '8'].includes(frame)) {
+        const kind = ({ '6': 'join', '7': 'pullover', '8': 'rejoin' } as Record<string, string>)[frame];
+        expect(await page.evaluate(() => document.documentElement.dataset.shot)).toBe(kind);
       }
 
       if (frame === '5') {

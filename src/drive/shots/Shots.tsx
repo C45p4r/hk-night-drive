@@ -14,7 +14,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3, type Object3D } from 'three/we
 import { cameraOverride } from '../camera/DriverCamera';
 import { car, flasherOn } from '../car';
 import { liveSigns } from '../city/live';
-import { goldenFrame } from '../golden';
+import { goldenFrame, GOLDEN_SHOTS } from '../golden';
 import { $intro } from '../intro/state';
 import { EYE_IN_CAR, lookRotation } from '../intro/paths';
 import { type Exterior, lamps, loadExterior } from '../intro/exterior';
@@ -122,6 +122,9 @@ export default function Shots() {
     exterior.root.visible = false;
     scene.add(exterior.root);
     shot.ready = true;
+    // A golden frame inside a shot: start it, held (time is frozen) at its moment.
+    const g = GOLDEN_SHOTS[goldenFrame() ?? ''];
+    if (g && playShot(g[0])) shot.t = g[1];
     // A dev hook for checking shots by hand and in tests: `?shot=pullover` and so on.
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('tune')) {
       (window as unknown as { __shot?: (k: ShotKind) => boolean }).__shot = (k) => playShot(k);

@@ -10,6 +10,9 @@
  * - 3b: the same, 40 m from the gantry so its panels read
  * - 4: halfway through a lane change on the mainline (lane 2 to 3), 80 m before the gantry
  * - 5: pulled over at the lay-by, About this drive open on the HUD (open `/?golden=5#about`)
+ * - 6: the joining shot (drone pull-up) 2.6 s in, cruising in lane 2 before the 1 km sign
+ * - 7: the lay-by tracking shot 2 s in, pulled over at the lay-by
+ * - 8: the chase shot 1 s in, pulled over at the lay-by
  */
 import { car, clock } from './car';
 import { isProductionHost } from './dev/gate';
@@ -24,6 +27,16 @@ const PRESETS: Record<string, DrivePreset> = {
   '3b': { s: LOOP_START + GANTRY_S - 40, kmh: 70, from: HOME_LANE, to: HOME_LANE, t: 1 },
   '4': { s: LOOP_START + GANTRY_S - 80, kmh: 70, from: HOME_LANE, to: HOME_LANE + 1, t: 0.5 },
   '5': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, pulledOver: true },
+  '6': { s: LOOP_START + GANTRY_S - 1150, kmh: 70, from: HOME_LANE, to: HOME_LANE, t: 1 },
+  '7': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, pulledOver: true },
+  '8': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, pulledOver: true },
+};
+
+/** Golden frames inside an exterior shot: which, and how many seconds in (shots/Shots.tsx holds it there). */
+export const GOLDEN_SHOTS: Record<string, readonly ['join' | 'pullover' | 'rejoin', number]> = {
+  '6': ['join', 2.6],
+  '7': ['pullover', 2],
+  '8': ['rejoin', 1],
 };
 
 export function goldenFrame(): string | null {
