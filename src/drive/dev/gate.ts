@@ -6,7 +6,8 @@
 
 export function isProductionHost(): boolean {
   if (typeof location === 'undefined') return false;
-  return location.hostname === 'c45p4r.dev' || location.hostname === 'www.c45p4r.dev';
+  // c45p4r.dev itself and any subdomain of it (hk-night-drive.c45p4r.dev, www). Previews are on workers.dev.
+  return /(^|\.)c45p4r\.dev$/.test(location.hostname);
 }
 
 export function devToolsAllowed(): boolean {

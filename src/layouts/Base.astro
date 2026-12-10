@@ -15,9 +15,9 @@ const {
   title = 'HK Night Drive',
   description = 'An endless night drive through Hong Kong, from the driver’s seat of a Lexus CT200h, in your browser.',
 } = Astro.props;
-// Absolute URLs for search engines and link previews, built from the base path so the
-// move to /hk-night-drive carries them along.
-const site = Astro.site ?? new URL('https://c45p4r.dev');
+// Absolute URLs for search engines and link previews, from `site` (the drive's subdomain)
+// and the base path.
+const site = Astro.site ?? new URL('https://hk-night-drive.c45p4r.dev');
 const canonical = new URL(HOME, site).href;
 const card = new URL(publicUrl('social-card.jpg'), site).href;
 const cardAlt =

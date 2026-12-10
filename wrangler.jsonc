@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Must match the existing Worker that owns the c45p4r.dev custom domain.
+  // Must match the existing Worker (Workers Builds checks it); renaming it needs the dashboard.
   "name": "c45p4r-dev",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-11-01",
@@ -9,8 +9,12 @@
     "directory": "./dist",
     "binding": "ASSETS"
   },
-  // Root domain only. Learning Hub and Trip Ahead live on their own subdomains
-  // (learning-hub.c45p4r.dev, trip-ahead.c45p4r.dev); their old paths 301 via public/_redirects.
-  "routes": [{ "pattern": "c45p4r.dev", "custom_domain": true }],
+  // The drive's home is its own subdomain, like Learning Hub and Trip Ahead (separate Workers
+  // on learning-hub.c45p4r.dev and trip-ahead.c45p4r.dev; their old paths 301 via public/_redirects).
+  // It also serves the root until the portfolio takes it; the canonical URL is the subdomain.
+  "routes": [
+    { "pattern": "hk-night-drive.c45p4r.dev", "custom_domain": true },
+    { "pattern": "c45p4r.dev", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }

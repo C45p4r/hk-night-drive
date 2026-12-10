@@ -28,9 +28,10 @@ function stripEditorialRefs() {
 // Everything is prerendered to static HTML: the drive is one page (plus the 404 page),
 // and the Worker only serves the built assets.
 export default defineConfig({
-  site: 'https://c45p4r.dev',
-  // The drive moves to c45p4r.dev/hk-night-drive later (CLAUDE.md). BASE_PATH=/hk-night-drive
-  // builds it there; tests/golden/basepath.spec.ts checks nothing escapes the base.
+  // The drive's own subdomain: canonical URL, social card, sitemap (CLAUDE.md, Hosting).
+  site: 'https://hk-night-drive.c45p4r.dev',
+  // The site sits at the root of its subdomain. BASE_PATH builds it under a path instead,
+  // should it ever need one; every URL goes through src/lib/paths.ts, so nothing escapes it.
   base: process.env.BASE_PATH || '/',
   // No sessions or Cloudflare Images for now, so no KV / Images bindings get provisioned.
   session: false,

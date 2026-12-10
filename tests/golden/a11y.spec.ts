@@ -75,7 +75,7 @@ test('SEO tags, robots and sitemap', async ({ page, request }) => {
   await page.goto('/?view=simple');
   const meta = (sel: string) => page.locator(sel).getAttribute('content');
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-  expect(canonical).toMatch(/^https:\/\/c45p4r\.dev\//);
+  expect(canonical).toBe('https://hk-night-drive.c45p4r.dev/');
   expect(await meta('meta[property="og:image"]')).toMatch(/social-card\.jpg$/);
   expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}');

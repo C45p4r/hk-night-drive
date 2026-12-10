@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const root = 'dist/client';
-// The site may be built under a base path (BASE_PATH=/hk-night-drive): find index.html.
+// The site may be built under a base path (BASE_PATH=/something): find index.html.
 const base = existsSync(join(root, 'index.html'))
   ? ''
   : readdirSync(root).find((d) => existsSync(join(root, d, 'index.html')));
