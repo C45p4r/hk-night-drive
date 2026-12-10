@@ -15,7 +15,8 @@
     else delete root.dataset.shot;
   });
 
-  let swallowClick = 0;
+  /** When a press last ended a shot: the click that follows it is swallowed too. */
+  let swallowClick = -Infinity;
   addEventListener(
     'keydown',
     (e) => {
@@ -41,7 +42,7 @@
     'click',
     (e) => {
       if (performance.now() - swallowClick > 600) return;
-      swallowClick = 0;
+      swallowClick = -Infinity;
       e.preventDefault();
       e.stopImmediatePropagation();
     },
