@@ -103,7 +103,7 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
 
 ### Milestone 6: the film moments
 
-Status (2026-12-10): checkpoint 1 (Reduce motion, the shot system, the three road shots, golden frames 6–8) is on `develop`, waiting for Caspar's review. Next: checkpoint 2, the smear.
+Status (2026-12-10): checkpoint 1 (Reduce motion, the shot system, the three road shots, golden frames 6–8) is live, merged by Caspar's call with the wide-screen lens cap (`wideMaxHfov`). Next: checkpoint 2, the smear.
 
 The brief's *Cinematic direction*: the few exterior shots that punctuate the big moments, the step-printed smear in transitions, and the Reduce motion setting that turns them off. Same rules as M5: small commits on `develop`, stop for Caspar's review at each checkpoint.
 
