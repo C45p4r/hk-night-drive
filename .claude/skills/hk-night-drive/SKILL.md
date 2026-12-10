@@ -24,7 +24,7 @@ Follow CLAUDE.md's non-negotiables first. This guide gives the numbers.
 | Eye height | ≈ 1.10 m above the road | An estimate; tune it so the dash top lands where the photo has it |
 | `eyeLift` | 0 m (range 0 to +0.20) | Raises the eye for more road. Caspar decides the final value |
 | Portrait screens | Fitted lens (`portraitLens` in `camera/projection.ts`) | Below `portraitBelowAspect` (1), the lens is the longest focal length that holds the `portrait` box of directions (azimuth −10° to +25°, elevation −31° to +17°: the gantry at 40 m, the whole wheel, the cluster, the phone mount), with a sideways and vertical lens shift to centre it; `slackAbove` splits the spare height |
-| Wide screens | Keep the 16:10 vertical view | Wider than `wideAbove` (1.6), the horizontal FOV grows instead of the top and bottom being cropped; 1440×900 and the T_12831 match are unchanged |
+| Wide screens | Keep the 16:10 vertical view, up to `wideMaxHfov` | Wider than `wideAbove` (1.6), the horizontal FOV grows instead of the top and bottom being cropped, up to `wideMaxHfov` (83°): the cabin model ends about ±42° to the sides. Past that (21:9, wide browser windows) the view's top edge holds and the frame crops from the bottom (`wideLens` in `camera/DriverCamera.tsx`). 1440×900 and the T_12831 match are unchanged |
 
 These are starting values from a pinhole fit of the photo, not measurements. Align them with the dev `G` overlay (T_12831 at 40% opacity), then commit the result to `tunables.ts`.
 
@@ -154,6 +154,15 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
     - Signs come from one canvas atlas, and each cell's average colour feeds the spill.
   - **Case-insensitive disk:** never name two modules apart only by case (`Spill.tsx` and `spill.ts` collide).
 
+## Exterior shots (M6)
+
+- **When:** `shots/Shots.tsx` (its own chunk, loaded once the drive is live and Reduce motion is off) plays `join` once a visit (1.2 s after the intro ends on its own, or 3 s into the drive; Skip intro skips it), `pullover` about 3 s before the car stops in the lay-by, and `rejoin` as it pulls out. Lengths are `SHOT_LENGTH` in `shots/state.ts`.
+- **Rules:** `shotsAllowed()` — never in Simple view, under Reduce motion, with About this drive open or during the intro; any of those ends a shot. `Shot.astro` draws the letterbox and ends a shot on any key, click or tap, swallowing that press.
+- **Camera:** each shot's path is in the road's frame (`along`, `across`, `up` from the car's distance along the road), turned into eye space, so a shot can hold its line while the car crosses lanes.
+- **The car from outside:** the intro's exterior model (`loadExterior('road')`, reflecting a painted night road), placed at the eye less `EYE_IN_CAR`; the cabin and the windscreen plane are hidden meanwhile. It's lit through the intro's light model (`intro/light.ts`), fed with the nearest road lamps and signs.
+- **Seen from above the deck:** below the horizon the sky dome is dark ground, and roofs skip the street glow (`ROOF_V` in `city/kit.ts`). Check anything new from the drone frame too.
+- Dev: `window.__shot('join' | 'pullover' | 'rejoin')` in local dev and with `?tune`.
+
 ## Quality tiers and budgets
 
 Follow the brief: Ultra, High (0.85× resolution), Medium (0.7×, probe reflections) and Lite (a still poster). Tiers are chosen by a 2-second GPU test, and the scene drops one tier after 3 s over budget, never below Medium without asking. As built (`tier.ts`): touch screens start at Medium with the pixel ratio capped at 1.5 and a 30 fps budget; below Medium the render resolution steps down (`scale` to 0.55); a phone that still can't keep up falls back to Simple view, which says why. The first 5 s don't count. The 3D code must be under 400 KB gzip and load after first paint.
@@ -169,6 +178,9 @@ Run Playwright with seed `1997` at 1440×900 for the High and Medium tiers. Capt
 | 3 | Cruising, gantry about 150 m ahead (3b: about 40 m) |
 | 4 | Mid lane change on the mainline, lane 2 to 3 |
 | 5 | Pulled over in the lay-by, About this drive open on the HUD (`/?golden=5#about`) |
+| 6 | The joining shot (drone pull-up), held 2.6 s in |
+| 7 | The lay-by tracking shot, held 2 s in |
+| 8 | The chase shot pulling out of the lay-by, held 1 s in |
 
 For each frame, check:
 - the T_12831 overlay alignment (frame 3);

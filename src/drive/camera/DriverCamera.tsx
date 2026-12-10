@@ -37,6 +37,26 @@ function publishLens(camera: DriverPerspectiveCamera) {
   style.setProperty('--f', `${camera.focalPx.toFixed(2)}px`);
 }
 
+/**
+ * The landscape lens. Wider than 16:10 (a phone on its side, a 16:9 or ultrawide monitor)
+ * it keeps the 16:10 frame's vertical view and widens the sides, rather than cropping the
+ * gantry off the top, but only up to `wideMaxHfov`: the cabin model is traced for the
+ * press photo and ends about 42° either side, so a wider lens would show its cut edges.
+ * Past that the horizontal view holds, the top edge of the view stays where it was (the
+ * gantry, the sky) and the frame crops from the bottom (the lower console) instead.
+ */
+export function wideLens(c: { hfov: number; lensShiftY: number; wideAbove: number; wideMaxHfov: number }, aspect: number) {
+  const t = (deg: number) => Math.tan(MathUtils.degToRad(deg) / 2);
+  const wide = aspect / c.wideAbove;
+  if (wide <= 1) return { hfov: c.hfov, shiftY: c.lensShiftY };
+  const hfov = MathUtils.radToDeg(2 * Math.atan(t(c.hfov) * wide));
+  if (hfov <= c.wideMaxHfov) return { hfov, shiftY: c.lensShiftY };
+  // The aspect where the cap is reached; beyond it the focal length (per unit height) grows
+  // with the aspect, and the optical centre moves down so the view's top direction holds.
+  const capAspect = (c.wideAbove * t(c.wideMaxHfov)) / t(c.hfov);
+  return { hfov: c.wideMaxHfov, shiftY: (0.5 + c.lensShiftY) * (aspect / capAspect) - 0.5 };
+}
+
 export function DriverCamera() {
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
@@ -68,12 +88,8 @@ export function DriverCamera() {
       const lens = portraitLens(p, c.pitch, width, height);
       if (camera.configure(lens.hfov, lens.shiftY, width, height, lens.shiftX)) publishLens(camera);
     } else {
-      // Wider than 16:10 (a phone on its side, an ultrawide monitor): keep the 16:10 frame's
-      // vertical view and widen the sides, rather than cropping the gantry off the top.
-      const wide = width / height / c.wideAbove;
-      const hfov =
-        wide > 1 ? MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(c.hfov) / 2) * wide)) : c.hfov;
-      if (camera.configure(hfov, c.lensShiftY, width, height)) publishLens(camera);
+      const lens = wideLens(c, width / height);
+      if (camera.configure(lens.hfov, lens.shiftY, width, height)) publishLens(camera);
     }
     camera.position.set(cameraMotion.x, c.eyeLift + cameraMotion.y, cameraMotion.z);
     camera.rotation.set(MathUtils.degToRad(c.pitch) + cameraMotion.pitch, cameraMotion.yaw, cameraMotion.roll, 'YXZ');

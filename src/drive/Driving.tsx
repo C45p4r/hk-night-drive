@@ -15,7 +15,7 @@ import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
 import { car, START_UP } from './car';
 import { changeLane, cruise, drive, laneChangeState, pullOver, readout, rejoin, step, touch } from './sim';
-import { $drive, $view } from './state';
+import { $drive, $reduceMotion, $view } from './state';
 import { tune } from './tunables';
 
 const LEFT = new Set(['a', 'A', 'ArrowLeft']);
@@ -151,7 +151,7 @@ export function Driving() {
     }
 
     const m = tune.motion;
-    if (drive.frozen) {
+    if (drive.frozen || $reduceMotion.get()) {
       Object.assign(cameraMotion, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 });
     } else if (!owned) {
       const speed = Math.min(1, drive.v / (80 / 3.6));

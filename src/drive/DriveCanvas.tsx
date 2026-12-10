@@ -22,9 +22,10 @@ import { VisorLinks } from './cabin/VisorLinks';
 import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
-import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
+import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, GOLDEN_SHOTS, goldenFrame } from './golden';
+import { $shot } from './shots/state';
 import { $intro, $introReady, introHidesRoad } from './intro/state';
-import { $cabinReady, $cockpitReady, $driveLive, $renderInfo, $sound } from './state';
+import { $cabinReady, $cockpitReady, $driveLive, $reduceMotion, $renderInfo, $sound } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
@@ -102,6 +103,23 @@ function IntroLoader() {
   );
 }
 
+// The exterior shots: their own chunk, fetched once the drive is on screen, unless Reduce
+// motion is on (then when it's turned off), and kept after that.
+const Shots = lazy(() => import('./shots/Shots'));
+
+function ShotsLoader() {
+  const live = useStore($driveLive);
+  const reduced = useStore($reduceMotion);
+  const wanted = useRef(false);
+  if (live && !reduced) wanted.current = true;
+  if (!wanted.current) return null;
+  return (
+    <Suspense fallback={null}>
+      <Shots />
+    </Suspense>
+  );
+}
+
 // The city and the traffic: chunks of their own, fetched once the scene is up.
 const City = lazy(() => import('./city/City'));
 const Traffic = lazy(() => import('./traffic/Traffic'));
@@ -149,7 +167,7 @@ function Probe() {
   }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
-    if (golden.current && $cabinReady.get() && $cockpitReady.get() && $introReady.get() && cityLive.ready && traffic.ready && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+    if (golden.current && $cabinReady.get() && $cockpitReady.get() && $introReady.get() && cityLive.ready && traffic.ready && (!GOLDEN_SHOTS[golden.current ?? ''] || $shot.get()) && ++frames.current === GOLDEN_SETTLE_FRAMES) {
       document.documentElement.dataset.golden = 'ready';
     }
   });
@@ -186,6 +204,7 @@ export default function DriveCanvas() {
       <Cabin />
       <Spill />
       <IntroLoader />
+      <ShotsLoader />
       <VisorLinks />
       <Post />
       <SoundLoader />
