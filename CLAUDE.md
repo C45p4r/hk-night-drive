@@ -72,7 +72,7 @@ Done:
 
 ### Milestone 5: polish and launch
 
-Status (2026-12-09): checkpoints 1 and 2 are live, and the drive is live on its subdomain. Left: the root to the portfolio and the optional Worker rename, both with Caspar; a real-phone check.
+Status (2026-12-09): done and live on its subdomain; Caspar checked it on a real phone. Left for later, with Caspar: the root to the portfolio and the optional Worker rename.
 
 The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 and M5 checkpoints 1–2 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
@@ -99,6 +99,26 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
 - Nothing human appears anywhere.
 
 **Out of scope for M5:** v2 roads and v2 traffic.
+
+### Milestone 6: the film moments
+
+Status (2026-12-09): started. Caspar picked this after M5 (mobile checked on a real phone).
+
+The brief's *Cinematic direction*: the few exterior shots that punctuate the big moments, the step-printed smear in transitions, and the Reduce motion setting that turns them off. Same rules as M5: small commits on `develop`, stop for Caspar's review at each checkpoint.
+
+1. **Shots.**
+   - **Reduce motion** in the control strip beside Simple view and Sound: no shots, smear, sway or bumps. Remembered; it starts on when the OS asks for reduced motion.
+   - A shot system: letterbox bars only during a shot, any key, click or tap skips it at once, never while About this drive is open, never in Simple view or under Reduce motion, the HUD and visor hidden during it.
+   - The car on the road from outside: the exterior model, lit by the road's own lamps and signs, reflected in the wet road.
+   - The three road shots, 2–4 s each: a drone pull-up over the harbour as the intro joins the Corridor; a side tracking shot as the car eases into the lay-by (POV as it stops); a rear chase shot as it merges back into traffic.
+2. **Smear.** The step-printed motion smear (low frame-rate blur with trails) in the post pass, only in transitions: lane changes, exits, shot cuts. Never while the car holds its lane. Scaled per tier, off under Reduce motion.
+3. **Hand over.** Golden frames of each shot at seed 1997, the M5 acceptance checks still passing, and live when Caspar says so.
+
+**Acceptance checks**
+- Every shot is 2–4 s, skips on any key, click or tap, and never plays with the dialog open, in Simple view or under Reduce motion.
+- Nothing human appears in any shot: tinted glass, an empty cabin seen from outside.
+- No frame drop below the tier's budget at a shot cut; no console errors.
+- The M5 checks still pass (axe, budgets, golden frames, frame 3 on T_12831).
 
 ## Code layout
 
