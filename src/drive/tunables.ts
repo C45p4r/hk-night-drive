@@ -47,6 +47,10 @@ export const DEFAULTS = {
     followLagS: 0.35,
     /** Extra yaw toward the new lane during a lane change, in degrees. */
     laneLookDeg: 1.6,
+    /** The driver's head: how much it sways with the car's acceleration and drifts on its own (0 off). */
+    head: 1,
+    /** The suspension's slow heave over the deck, in millimetres. */
+    heaveMm: 3,
   },
   drive: {
     /** Autopilot cruising speed. The Island Eastern Corridor is signed 70 km/h. */
@@ -184,6 +188,8 @@ export const RANGES: {
     vibrationMm: [0, 1, 0.05],
     thumpMm: [0, 15, 0.5],
     followLagS: [0.05, 1.5, 0.01],
+    head: [0, 3, 0.05],
+    heaveMm: [0, 12, 0.5],
     laneLookDeg: [0, 5, 0.1],
   },
   drive: {
