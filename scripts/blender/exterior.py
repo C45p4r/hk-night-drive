@@ -123,11 +123,11 @@ BOTTOM = spline([(NOSE, 0.30), (NOSE - 0.008, 0.245), (NOSE - 0.04, 0.20), (2.05
 # the belt line rising along the doors; the hatch's shoulders at the back.
 TOP = spline(
     [
-        (NOSE, 0.66),
-        (NOSE - 0.008, 0.725),
-        (NOSE - 0.035, 0.775),
-        (NOSE - 0.09, 0.808),
-        (NOSE - 0.18, 0.83),
+        (NOSE, 0.70),
+        (NOSE - 0.006, 0.752),
+        (NOSE - 0.022, 0.782),
+        (NOSE - 0.06, 0.802),
+        (NOSE - 0.15, 0.826),
         (1.70, 0.875),
         (1.30, 0.925),
         (0.86, 0.985),
@@ -169,14 +169,27 @@ ROOF = spline(
 ROOF_EDGE = spline([(WS_BASE, 0.78), (0.54, 0.665), (0.24, 0.64), (-1.2, 0.632), (-1.5, 0.618), (-1.75, 0.60), (RW_BASE, 0.64)])
 
 
+def bonnet_crease(y):
+    """How far out the bonnet's crease runs: from beside the A-pillar's foot, converging on the grille's top corners."""
+    t = min(1.0, max(0.0, (y - WS_BASE) / (NOSE - 0.06 - WS_BASE)))
+    return 0.50 + (0.30 - 0.50) * t
+
+
 def lower_section(y):
-    """Half-profile from the bottom centre round the side to the top centre: the rocker
+    """
+    Half-profile from the bottom centre round the side to the top centre: the rocker
     tucked under, the door's lower scallop, the full shoulder over the arches, the side
-    tumbling in to a crisp edge at the belt or the bonnet's shut line."""
+    tumbling in to a crisp edge at the belt or the bonnet's shut line, and over the
+    bonnet two creases with a raised centre between them, the outer panels falling
+    away to the wings. Resampled piece by piece, so the edge and the creases stay crisp.
+    """
     w, zb, zt, zw = WIDTH(y), BOTTOM(y), TOP(y), WAIST(y)
-    crown = 0.03 if y > WS_BASE else 0.012
     h = zt - zb
-    return [
+    bonnet = y > WS_BASE - 0.02
+    crown = 0.03 if bonnet else 0.012
+    cx = min(bonnet_crease(y), 0.8 * w) if bonnet else 0.5 * w
+    ridge = crown * 0.9 if bonnet else crown * 0.85
+    lower = [
         (0.0, zb),
         (0.6 * w, zb),
         (0.88 * w, zb + 0.008),
@@ -184,13 +197,15 @@ def lower_section(y):
         (0.97 * w, zb + min(0.16, h * 0.3)),
         (0.985 * w, zw - min(0.10, h * 0.15)),
         (w, zw),
-        (0.992 * w, zw + (zt - zw) * 0.45),
-        (0.965 * w, zt - 0.035),
-        (0.925 * w, zt - 0.008),
-        (0.86 * w, zt + crown * 0.3),
-        (0.5 * w, zt + crown * 0.85),
-        (0.0, zt + crown),
     ]
+    side = [(w, zw), (0.992 * w, zw + (zt - zw) * 0.45), (0.965 * w, zt - 0.035), (0.925 * w, zt - 0.008)]
+    edge = side[-1]
+    outer = [edge, ((edge[0] + cx) / 2 + 0.01, zt + ridge * 0.45), (cx, zt + ridge)]
+    inner = [(cx, zt + ridge), (cx * 0.55, zt + crown * 0.985), (0.0, zt + crown)]
+    pts = resample(lower, 10) + resample(side, 6)[1:] + resample(outer, 6)[1:] + resample(inner, 8)[1:]
+    pts[0] = (0.0, pts[0][1])
+    pts[-1] = (0.0, pts[-1][1])
+    return pts
 
 
 def greenhouse_section(y):
@@ -630,9 +645,9 @@ def seams(proj, coll):
     above = (0, 0, -1)
     top_c = (0, 0, 3.0)
     for sx in (1, -1):
-        line = [(sx * x, y) for x, y in ((0.715, 1.98), (0.735, 1.75), (0.745, 1.40), (0.75, WS_BASE + 0.02))]
+        line = [(sx * 0.9 * WIDTH(y), y) for y in (1.98, 1.85, 1.70, 1.50, 1.30, 1.10, WS_BASE + 0.02)]
         pts = densify([Vector(p) for p in line], 0.03)
-        decal(f"seam-bonnet-{'r' if sx > 0 else 'l'}", strip([tuple(p) for p in pts], 0.005), top_c, above, proj, "carTrim", coll, offset=0.0015, grid=0.01)
+        decal(f"seam-bonnet-{'r' if sx > 0 else 'l'}", strip([tuple(p) for p in pts], 0.006), top_c, above, proj, "carTrim", coll, offset=0.0025, grid=0.012)
 
 
 def wheel_centres():
@@ -990,7 +1005,7 @@ def recess(name, outline, centre, direction, proj, body, depth, back_key, wall_k
     return wall
 
 
-def lattice(name, outline, centre, direction, proj, inset, pitch, coll, mat_key="carGrille"):
+def lattice(name, outline, centre, direction, proj, inset, pitch, coll, mat_key="carGrille", holes=()):
     """A diamond mesh filling `outline`, `inset` behind the skin: the F Sport grille's mesh."""
     d, right, up = view_frame(direction)
     c = Vector(centre)
@@ -1006,7 +1021,7 @@ def lattice(name, outline, centre, direction, proj, inset, pitch, coll, mat_key=
         while u < max(us):
             q = Vector((u, v))
             corners = [q + Vector(o) for o in ((h, 0), (0, h), (-h, 0), (0, -h))]
-            if point_in(q, poly) and all(point_in(k, poly) for k in corners):
+            if point_in(q, poly) and all(point_in(k, poly) for k in corners) and not any(point_in(q, [Vector(p) for p in h]) for h in holes):
                 loc, _ = proj.hit(c + right * u + up * v - d * 1.5, d)
                 if loc is not None:
                     base = loc + d * inset
@@ -1034,13 +1049,16 @@ def front(pts):
     return [(-x, z) for x, z in pts]
 
 
-# The spindle grille (right half, top centre round to bottom centre): a small upper
-# trapezoid under the bonnet's edge, pinched where the bumper line crosses it, and a wide
-# lower mouth flaring out to the fog lamp bezels.
-GRILLE = [(0.0, 0.742), (0.255, 0.742), (0.292, 0.728), (0.298, 0.712), (0.232, 0.588), (0.232, 0.566), (0.40, 0.355), (0.425, 0.29), (0.40, 0.235), (0.30, 0.222), (0.0, 0.218)]
-# The corner intakes, with the fog lamps in them (right side).
-INTAKE = [(0.53, 0.262), (0.505, 0.34), (0.535, 0.44), (0.60, 0.515), (0.70, 0.545), (0.785, 0.525), (0.80, 0.45), (0.79, 0.31), (0.74, 0.255), (0.63, 0.24)]
-FOG = (0.665, 0.335, 0.04)
+# The spindle grille (right half, top centre round to bottom centre): the upper
+# trapezoid under the bonnet's edge, its top corners meeting the headlamps, pinched where
+# the bumper line crosses it, and the lower mouth flaring out between the bumper's blades.
+GRILLE = [(0.0, 0.738), (0.238, 0.738), (0.272, 0.726), (0.282, 0.706), (0.212, 0.584), (0.212, 0.566), (0.352, 0.37), (0.372, 0.305), (0.35, 0.24), (0.27, 0.218), (0.0, 0.214)]
+# The corner intakes (right side): the inner edge parallel to the grille's flank, a
+# level top, the outer edge down the bumper's corner; the fog lamp low in each.
+INTAKE = [(0.44, 0.255), (0.425, 0.32), (0.47, 0.40), (0.53, 0.47), (0.62, 0.50), (0.72, 0.505), (0.785, 0.485), (0.795, 0.40), (0.79, 0.30), (0.75, 0.255), (0.60, 0.243)]
+FOG = (0.665, 0.335, 0.042)
+# The F Sport's L blade, dark chrome, along each intake's inner and upper edge.
+BLADE = [(0.405, 0.30), (0.455, 0.40), (0.52, 0.487), (0.61, 0.522), (0.735, 0.527)]
 
 
 def front_details(proj, body, coll):
@@ -1048,29 +1066,31 @@ def front_details(proj, body, coll):
     centre = (0, 3.0, 0)
     grille = front(mirrored(GRILLE))
     recess("grille", grille, centre, ahead, proj, body, 0.06, "carTrim", "carTrim", coll, grid=0.03)
-    lattice("grille-mesh", offset_outline(grille, -0.012), centre, ahead, proj, 0.03, 0.032, coll, "carGrille")
+    lattice("grille-mesh", offset_outline(grille, -0.012), centre, ahead, proj, 0.03, 0.03, coll, "carGrille")
     # The frame round the opening: dark chrome.
-    decal("grille-frame", offset_outline(grille, 0.02), centre, ahead, proj, "rim", coll, offset=0.004, grid=0.02, holes=[offset_outline(grille, -0.004)])
+    decal("grille-frame", offset_outline(grille, 0.018), centre, ahead, proj, "rim", coll, offset=0.004, grid=0.02, holes=[offset_outline(grille, -0.004)])
     # The badge: an ellipse ring with the L, standing on the upper grille.
-    ring = ellipse_pts(0, 0.662, 0.066, 0.048, 32)
-    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.006, grid=0.012, holes=[ellipse_pts(0, 0.662, 0.055, 0.038, 32)])
-    ell = [(0.018, 0.69), (0.03, 0.69), (0.03, 0.643), (-0.028, 0.643), (-0.028, 0.652), (0.018, 0.652)]
-    decal("badge-front-l", front(ell), centre, ahead, proj, "carChrome", coll, offset=0.006, grid=0.01)
+    bz = 0.658
+    ring = ellipse_pts(0, bz, 0.068, 0.05, 36)
+    decal("badge-front-back", ellipse_pts(0, bz, 0.058, 0.041, 36), centre, ahead, proj, "carGrille", coll, offset=0.007, grid=0.012)
+    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.009, grid=0.012, holes=[ellipse_pts(0, bz, 0.057, 0.04, 36)])
+    ell = [(0.016, bz + 0.03), (0.029, bz + 0.03), (0.029, bz - 0.017), (-0.028, bz - 0.017), (-0.028, bz - 0.006), (0.016, bz - 0.006)]
+    decal("badge-front-l", front(ell), centre, ahead, proj, "carChrome", coll, offset=0.009, grid=0.01)
     for sx in (1, -1):
         tag = "r" if sx > 0 else "l"
         intake = [(sx * x, z) for x, z in INTAKE]
         recess(f"intake-{tag}", front(intake), centre, ahead, proj, body, 0.05, "carTrim", "carTrim", coll, grid=0.02)
-        decal(f"intake-frame-{tag}", offset_outline(front(intake), 0.012), centre, ahead, proj, "carGrille", coll, offset=0.003, grid=0.02, holes=[offset_outline(front(intake), -0.004)])
-        lattice(f"intake-mesh-{tag}", offset_outline(front(intake), -0.01), centre, ahead, proj, 0.035, 0.03, coll, "carGrille")
+        decal(f"intake-frame-{tag}", offset_outline(front(intake), 0.01), centre, ahead, proj, "carGrille", coll, offset=0.003, grid=0.02, holes=[offset_outline(front(intake), -0.004)])
         fx, fz, fr = FOG
-        decal(f"fog-bezel-{tag}", front(ellipse_pts(sx * fx, fz, fr + 0.016, fr + 0.016, 28)), centre, ahead, proj, "carChrome", coll, grid=0.01, inset=0.012, holes=[front(ellipse_pts(sx * fx, fz, fr, fr, 28))])
-        decal(f"fog-{tag}", front(ellipse_pts(sx * fx, fz, fr, fr, 28)), centre, ahead, proj, "carLamp", coll, grid=0.01, inset=0.016)
-        # The chrome-edged L blade above the intake, the F Sport's signature.
-        blade = [(sx * x, z) for x, z in ((0.488, 0.33), (0.512, 0.448), (0.588, 0.535), (0.70, 0.572), (0.70, 0.552), (0.600, 0.518), (0.53, 0.44), (0.508, 0.33))]
+        lattice(f"intake-mesh-{tag}", offset_outline(front(intake), -0.01), centre, ahead, proj, 0.035, 0.028, coll, "carGrille", holes=[front(ellipse_pts(sx * fx, fz, fr + 0.034, fr + 0.03, 24))])
+        decal(f"fog-housing-{tag}", front(ellipse_pts(sx * fx, fz, fr + 0.03, fr + 0.026, 32)), centre, ahead, proj, "carGrille", coll, grid=0.01, inset=0.028)
+        decal(f"fog-bezel-{tag}", front(ellipse_pts(sx * fx, fz, fr + 0.012, fr + 0.012, 32)), centre, ahead, proj, "carChrome", coll, grid=0.01, inset=0.014, holes=[front(ellipse_pts(sx * fx, fz, fr, fr, 32))])
+        decal(f"fog-{tag}", front(ellipse_pts(sx * fx, fz, fr, fr, 32)), centre, ahead, proj, "carLamp", coll, grid=0.01, inset=0.019)
+        blade = strip([(sx * x, z) for x, z in BLADE], 0.016)
         decal(f"intake-blade-{tag}", front(blade), centre, ahead, proj, "rim", coll, offset=0.005, grid=0.01)
-    # The lower lip across the bumper.
-    lip = mirrored([(0.0, 0.215), (0.50, 0.215), (0.70, 0.232), (0.80, 0.25), (0.82, 0.215), (0.70, 0.19), (0.0, 0.185)])
-    decal("front-lip", front(lip), centre, ahead, proj, "carTrim", coll, offset=0.003, grid=0.03)
+    # The silver lip across the bottom of the bumper.
+    lip = mirrored([(0.0, 0.212), (0.40, 0.212), (0.62, 0.228), (0.78, 0.245), (0.80, 0.222), (0.62, 0.202), (0.0, 0.196)])
+    decal("front-lip", front(lip), centre, ahead, proj, "rim", coll, offset=0.004, grid=0.03)
     # The front plate (Hong Kong: white), on the lower grille.
     decal("plate-front", [(-0.26, 0.375), (0.26, 0.375), (0.26, 0.265), (-0.26, 0.265)], centre, ahead, proj, "plateWhite", coll, offset=0.01, grid=0.05)
 
@@ -1087,26 +1107,44 @@ def corner(sx, front, theta):
     return d, c
 
 
-# The headlamp (corner-plane u, z; u runs inboard and forward from the front corner):
-# narrow at the grille's top corner, sweeping back and up along the bonnet's edge onto
-# the wing, with the "check mark" LED running under it.
-HEADLAMP = [(0.30, 0.755), (0.20, 0.787), (0.05, 0.808), (-0.10, 0.82), (-0.25, 0.828), (-0.31, 0.815), (-0.30, 0.775), (-0.20, 0.74), (-0.05, 0.71), (0.10, 0.692), (0.22, 0.698), (0.29, 0.722)]
-HEAD_DRL = [(0.27, 0.716), (0.10, 0.706), (-0.05, 0.722), (-0.20, 0.752), (-0.27, 0.774), (-0.285, 0.765), (-0.21, 0.742), (-0.055, 0.711), (0.10, 0.694), (0.27, 0.704)]
+# The headlamp, in front view (right side, x, z): its inner end tucked into the grille's
+# top corner, its top edge the bonnet's shut line sweeping out and back onto the wing,
+# its lower edge rising to meet it at the outer end.
+HEADLAMP = [
+    (0.282, 0.745), (0.36, 0.758), (0.46, 0.772), (0.56, 0.783), (0.65, 0.79), (0.72, 0.792), (0.77, 0.788),
+    (0.792, 0.775), (0.795, 0.752),
+    (0.775, 0.73), (0.70, 0.712), (0.60, 0.692), (0.50, 0.675), (0.42, 0.664), (0.36, 0.66), (0.315, 0.666), (0.29, 0.69), (0.278, 0.72),
+]
+# The LED running light along its lower edge, kinking up at the inner end: the check mark.
+HEAD_DRL = [(0.778, 0.74), (0.60, 0.704), (0.45, 0.682), (0.36, 0.673), (0.30, 0.698)]
+PROJECTORS = [(0.47, 0.728, 0.04), (0.605, 0.745, 0.035)]
+INDICATOR = [(0.67, 0.781), (0.765, 0.782)]
 
 
 def lamps(proj, body, coll):
     for sx in (1, -1):
         tag = "r" if sx > 0 else "l"
         d, c = corner(sx, True, 34)
-        # The corner plane's right vector runs inboard on the right side, outboard on the left.
-        k = 1 if sx > 0 else -1
-        flip = lambda pts: [(k * u, z) for u, z in pts]
-        recess(f"headlight-{tag}", flip(HEADLAMP), c, d, proj, body, 0.045, "carGrille", "carLamp", coll, grid=0.015)
-        decal(f"drl-{tag}", flip(HEAD_DRL), c, d, proj, "carDrl", coll, grid=0.008, inset=0.012)
-        for i, (u, z, r) in enumerate(((-0.02, 0.768, 0.04), (-0.15, 0.788, 0.034))):
-            decal(f"projector-bowl-{tag}{i}", flip(ellipse_pts(u, z, r, r * 0.85, 28)), c, d, proj, "carChrome", coll, grid=0.01, inset=0.03)
-            decal(f"projector-{tag}{i}", flip(ellipse_pts(u, z, r * 0.45, r * 0.42, 20)), c, d, proj, "carLamp", coll, grid=0.01, inset=0.022)
-        decal(f"indicator-{tag}", flip([(-0.22, 0.81), (-0.29, 0.818), (-0.295, 0.805), (-0.23, 0.797)]), c, d, proj, "carAmber", coll, grid=0.008, inset=0.02)
+        _, right, up = view_frame(d)
+
+        def uv(pts):
+            """Front-view (x, z) points, found on the skin and put in the corner plane."""
+            out = []
+            for x, z in pts:
+                hit = proj.hit(Vector((sx * x, 3.0, z)), Vector((0, -1, 0)))[0]
+                if hit is None:
+                    hit = Vector((sx * x, 2.0, z))
+                q = hit - Vector(c)
+                out.append((q.dot(right), q.dot(up)))
+            return out
+
+        recess(f"headlight-{tag}", uv(HEADLAMP), c, d, proj, body, 0.045, "carGrille", "carLamp", coll, grid=0.015)
+        decal(f"headlight-rim-{tag}", offset_outline(uv(HEADLAMP), 0.006), c, d, proj, "carGrille", coll, offset=0.003, grid=0.015, holes=[offset_outline(uv(HEADLAMP), -0.003)])
+        decal(f"drl-{tag}", uv(strip(HEAD_DRL, 0.012)), c, d, proj, "carDrl", coll, grid=0.008, inset=0.012)
+        for i, (x, z, r) in enumerate(PROJECTORS):
+            decal(f"projector-bowl-{tag}{i}", uv(ellipse_pts(x, z, r, r * 0.85, 28)), c, d, proj, "carChrome", coll, grid=0.01, inset=0.03)
+            decal(f"projector-{tag}{i}", uv(ellipse_pts(x, z, r * 0.45, r * 0.42, 20)), c, d, proj, "carLamp", coll, grid=0.01, inset=0.022)
+        decal(f"indicator-{tag}", uv(strip(INDICATOR, 0.01)), c, d, proj, "carAmber", coll, grid=0.008, inset=0.02)
 
 
 # The tail lamp (corner-plane u, z, u running inboard from the rear corner): an L, its
@@ -1465,7 +1503,7 @@ def main():
     coll = collection("exterior")
 
     ys = dense_stations(TAIL, NOSE, 0.03, fine=((TAIL, TAIL + 0.1), (NOSE - 0.12, NOSE)))
-    lower = loft("body-lower", ys, lower_section, True, True, "carPaint", coll, samples=30)
+    lower = loft("body-lower", ys, lower_section, True, True, "carPaint", coll)
     smooth(lower)
     cut_arches(lower, coll)
     smooth(lower)
