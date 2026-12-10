@@ -31,7 +31,10 @@ These are starting values from a pinhole fit of the photo, not measurements. Ali
 **Motion:** the camera follows the road spline's pitch, yaw and bank with smoothing. Add these on top:
 - seeded noise micro-vibration under 1 mm;
 - expansion-joint thumps every 32–48 m (random spacing);
-- slight lag on lane changes.
+- slight lag on lane changes;
+- the driver's head as a damped spring lagging the car's acceleration (`motion.head`), the suspension's heave (`motion.heaveMm`) and a little gaze drift (`Driving.tsx`).
+
+**Driving feel** (`sim.ts`): lane changes signal first (`drive.signalLeadS`), then follow a minimum-jerk path that keeps its sideways speed when redirected (`laneChangeS` 3.4 s); off the pedals the car coasts down; autopilot's speed wanders ±`autopilotDriftKmh`.
 
 Under reduced motion, use none of these.
 
@@ -106,6 +109,9 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 - **Lamps:** an LED or ring that lights on its own uses the `led`, `hazard`, `powerRing` or `readout` material slot on its part. The cockpit gives that mesh its own copy (`lamp()` in `cockpit/parts.ts`) and lights it in linear HDR, so it blooms.
 - **Displays:** `screen-face`, `climate-display`, `audio-display` and `phone-screen` keep their UVs (`optimize-cabin.mjs` strips them everywhere else) and get canvas textures with `flipY = false`. Each canvas takes its aspect from the quad's real size.
 - **Never draw a person:** the airflow icon is a seat with arrows, and the phone's wallpaper is abstract.
+- **Steering wheel** (`cockpit/steering.ts`): turns to the angle that drives the path's curvature (`drive.curvature`, from points on the path ahead; 2.6 m wheelbase, 14.4:1), its pads with it; the stalk flicks while the indicator is on. Dragging it turns it, and 35° past the car's own steering asks for a lane change.
+- **Shift lever:** the CT200h's momentary gate (`gateOf` in `cockpit/controls.ts`): left-up R, left N, left-down D, down B; a click is D. `car.gear` feeds the sim (B engine-brakes, N coasts) and the cluster.
+- **Mirrors** (`cockpit/mirrors.ts`): planar reflections cropped to each glass's box on screen, aimed by the mirror law (`AIM`), not by the glass as modelled (that keeps T_12831's angles). The cabin and windscreen are hidden for the pass; the glass paints the rear window frame and empty headrests, and a sliver of the flank. Two road and city tiles stay behind the car for them.
 - **Golden frames:** they wait for `$cockpitReady`. The clock is fixed at 1:30 (`clock.fixed` in `car.ts`) and the flasher is held lit. Frame 2 holds the start-up at 1.2 s.
 
 ## Road (Island Eastern Corridor, westbound)
