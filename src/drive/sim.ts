@@ -90,6 +90,8 @@ export const drive = {
   /** The car body's orientation, following the road with a little lag. */
   attitude: new Quaternion(),
   attitudeReady: false,
+  /** Curvature of the car's path just ahead (1/m, + turning right), for the steering wheel. */
+  curvature: 0,
 };
 
 /**
@@ -359,6 +361,35 @@ export function bayAt(s: number): number {
   return 0;
 }
 
+const c0 = new Vector3();
+const c1 = new Vector3();
+const c2 = new Vector3();
+const cf: Frame = { p: new Vector3(), t: new Vector3(), r: new Vector3(), u: new Vector3() };
+
+/** Where the car's path is `ahead` metres on (its lane change and the lay-by included). */
+function pathPoint(s: number, ahead: number, out: Vector3): Vector3 {
+  const at = lanePosition(laneAt(ahead / Math.max(drive.v, 0.1)), s + ahead, bayAt(s + ahead));
+  frameAt(s + ahead, cf);
+  return out.copy(cf.p).addScaledVector(cf.r, at.x).addScaledVector(cf.u, at.y);
+}
+
+/**
+ * Curvature of the path the car is about to drive (1/m, + to the right), from three
+ * points on it a little ahead, as the steering needs it. From positions alone, so a
+ * frozen golden frame still has it.
+ */
+function pathCurvature(s: number): number {
+  const a = Math.max(2, drive.v * 0.15);
+  pathPoint(s, 0, c0);
+  pathPoint(s, a, c1);
+  pathPoint(s, 2 * a, c2);
+  c2.sub(c1);
+  c1.sub(c0);
+  const lengths = c1.length() * c2.length();
+  const turn = c2.cross(c1).dot(fNow.u); // + when turning right
+  return turn / Math.max(1e-6, lengths * a);
+}
+
 /** Where the car is and which way it points, from the road, the lane, the lane change and the lay-by. */
 function updatePose(dt: number) {
   const s = drive.s;
@@ -385,6 +416,8 @@ function updatePose(dt: number) {
   } else {
     drive.attitude.slerp(target, 1 - Math.exp(-dt / lag));
   }
+
+  drive.curvature = pathCurvature(s);
 
   eye.compose(pNow, drive.attitude, ONE);
   eye.multiply(eyeOffset.makeTranslation(EYE_RIGHT, tune.camera.eyeHeight, 0));

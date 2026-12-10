@@ -18,6 +18,7 @@ import { previousTrack, stepTrack } from '../audio/playlist';
 import { nav, type Target } from './navScreen';
 import { phoneAction } from './phone';
 import { audioNotice } from './screens';
+import { dragWheel, grabWheel, releaseWheel } from './steering';
 
 export type Press = {
   /** Where the press landed across the part, −1 (left edge) … 1 (right edge), and −1 (bottom) … 1 (top), on screen. */
@@ -364,6 +365,17 @@ export const CONTROLS: Record<string, Control> = {
   },
 
   // Wheel and column.
+  wheel: {
+    label: 'Steering wheel: drag to turn; turn it well over to change lane',
+    still: true,
+    hold: {
+      down: () => {
+        if (on()) grabWheel();
+      },
+      move: (dx) => dragWheel(dx),
+      up: () => releaseWheel(),
+    },
+  },
   'wheel-audio-pad': {
     label: 'Audio: up and down for volume, left and right to skip',
     press: (p) => {

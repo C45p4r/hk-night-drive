@@ -12,10 +12,13 @@
  * - Displays: the centre screen, climate and audio displays and the phone (its
  *   music player).
  * - Keys: H toggles the hazard lights, alongside the drive's own keys (Driving.tsx).
+ * - The steering wheel turns with the car's steering or the visitor's hand
+ *   (steering.ts), its pads with it; the indicator stalk flicks up or down while the
+ *   indicator is on.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { type Camera, Color, type Intersection, type Mesh, type Object3D, Raycaster, Vector2, Vector3 } from 'three/webgpu';
+import { type Camera, Color, type Intersection, MathUtils, type Mesh, type Object3D, Quaternion, Raycaster, Vector2, Vector3 } from 'three/webgpu';
 import { car, clockText, flasherOn, illumination, now, START_UP } from '../car';
 import { mat } from '../cabin/materials';
 import { isProductionHost } from '../dev/gate';
@@ -27,6 +30,7 @@ import { drawNav, moveCursor, nav } from './navScreen';
 import { animatePress, displaySize, findPart, lamp, light, type Part, restoreMaterials, showOn } from './parts';
 import { drawPhone, phone } from './phone';
 import { Display, drawAudio, drawClimate } from './screens';
+import { steering, updateSteering } from './steering';
 
 const AMBER = new Color('#ffcf3a');
 const RED = new Color('#ff2a30');
@@ -42,6 +46,38 @@ const LEDS = ['climate-dual', 'climate-ac', 'climate-recirc', 'climate-auto', 'c
 const DISPLAYS = ['screen-face', 'climate-display', 'audio-display', 'phone-screen'];
 
 type Rig = ReturnType<typeof build>;
+
+/** Half the indicator stalk's length (m): its pivot is this far toward the column from its middle. */
+const STALK_HALF = 0.068;
+/** How far the stalk flicks while the indicator is on (degrees). */
+const STALK_FLICK = 7;
+
+type Turning = { part: Part; home: Vector3; homeQ: Quaternion };
+
+/** The wheel's turning parts: its rim and spokes, the pads on them, and the stalk on the column. */
+function steeringRig(p: (name: string) => Part | null) {
+  const wheel = p('wheel');
+  if (!wheel) return null;
+  const keep = (part: Part | null): Turning | null => (part ? { part, home: part.base.clone(), homeQ: part.root.quaternion.clone() } : null);
+  // The wheel's local Y is its axis, pointing back along the column toward the driver.
+  const axis = new Vector3(0, 1, 0).applyQuaternion(wheel.root.quaternion).normalize();
+  const turning = ['wheel', 'wheel-audio-pad', 'wheel-mode'].map((n) => keep(p(n))).filter((t): t is Turning => !!t);
+  const stalk = keep(p('stalk-indicators'));
+  const stalkPivot = stalk ? stalk.home.clone().addScaledVector(new Vector3(1, 0, 0).applyQuaternion(stalk.homeQ), -STALK_HALF) : null;
+  return { axis, pivot: wheel.base.clone(), turning, stalk, stalkPivot, flick: 0, shown: NaN, shownFlick: NaN };
+}
+
+const turnQ = new Quaternion();
+const offset = new Vector3();
+
+/** Turns `t` by `deg` (+ clockwise as the driver sees it) about the axis through `pivot`. */
+function turn(t: Turning, axis: Vector3, pivot: Vector3, deg: number) {
+  turnQ.setFromAxisAngle(axis, -MathUtils.degToRad(deg));
+  offset.copy(t.home).sub(pivot).applyQuaternion(turnQ);
+  t.part.base.copy(pivot).add(offset);
+  t.part.root.quaternion.copy(turnQ).multiply(t.homeQ);
+  t.part.moved = true;
+}
 
 function build(model: Object3D) {
   const parts = new Map<string, Part>();
@@ -95,7 +131,7 @@ function build(model: Object3D) {
       owner.set(m, part);
     }
   }
-  return { parts, leds, lamps, arrows, displays, targets, owner, navDrawn: -1, navKey: '' };
+  return { parts, leds, lamps, arrows, displays, targets, owner, steer: steeringRig(p), navDrawn: -1, navKey: '' };
 }
 
 function dispose(rig: Rig) {
@@ -103,6 +139,11 @@ function dispose(rig: Rig) {
   mat.hazard.color.copy(rig.arrows.red);
   mat.powerRing.color.copy(rig.arrows.blue);
   for (const d of Object.values(rig.displays)) d.dispose();
+  const steer = rig.steer;
+  for (const t of steer ? [...steer.turning, ...(steer.stalk ? [steer.stalk] : [])] : []) {
+    t.part.base.copy(t.home);
+    t.part.root.quaternion.copy(t.homeQ);
+  }
   for (const part of rig.parts.values()) part.root.position.copy(part.base);
 }
 
@@ -144,6 +185,23 @@ function update(rig: Rig, dt: number, time: number) {
   light(lamps.repeater, REPEATER, right ? 5 : 0);
   mat.hazard.color.copy(rig.arrows.red).multiplyScalar(0.06 + 0.94 * illum);
   mat.powerRing.color.copy(rig.arrows.blue).multiplyScalar(0.06 + 0.94 * illum);
+
+  // The wheel and the stalk.
+  const steer = rig.steer;
+  if (steer) {
+    updateSteering(dt);
+    if (Math.abs(steering.angle - steer.shown) > 0.01 || Number.isNaN(steer.shown)) {
+      steer.shown = steering.angle;
+      for (const t of steer.turning) turn(t, steer.axis, steer.pivot, steering.angle);
+    }
+    // Up for right, down for left (right-hand drive: the stalk is on the right of the column).
+    const flick = -STALK_FLICK * (on ? signalDir() : 0);
+    steer.flick += (flick - steer.flick) * (drive.frozen ? 1 : 1 - Math.exp(-dt / 0.05));
+    if (steer.stalk && steer.stalkPivot && Math.abs(steer.flick - steer.shownFlick) > 0.01 || Number.isNaN(steer.shownFlick)) {
+      steer.shownFlick = steer.flick;
+      if (steer.stalk && steer.stalkPivot) turn(steer.stalk, steer.axis, steer.stalkPivot, steer.flick);
+    }
+  }
 
   for (const part of rig.parts.values()) animatePress(part, dt);
 
