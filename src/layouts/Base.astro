@@ -115,6 +115,7 @@ const jsonLd = JSON.stringify({
           An endless night drive along Hong Kong’s Island Eastern Corridor, from the driver’s seat of a Lexus CT200h. The
           car drives itself; the card in the sun visor has the controls and credits.
         </p>
+        <p class="title__note" data-view-note role="status"></p>
       </header>
       <AboutDialog />
       <slot />
@@ -224,6 +225,15 @@ const jsonLd = JSON.stringify({
     font-size: clamp(1.1rem, 1.6vw, 1.6rem);
     font-weight: 600;
     color: #d9f1ff;
+  }
+  /* Kept in the layout while empty, so screen readers hear it when it fills. */
+  .title__note:empty {
+    margin: 0;
+  }
+  .title__note {
+    margin: 0.9em 0 0;
+    font-size: clamp(0.8rem, 0.95vw, 0.95rem);
+    color: var(--ink);
   }
   .title__line {
     margin: 0.3em 0 0;

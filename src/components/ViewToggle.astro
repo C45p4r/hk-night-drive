@@ -9,7 +9,7 @@
 </div>
 
 <script>
-  import { $sound, $view, chooseView } from '../drive/state';
+  import { $sound, $view, $viewReason, chooseView } from '../drive/state';
   import { toggleSound } from '../drive/audio/unlock';
 
   const button = document.querySelector<HTMLButtonElement>('[data-view-toggle]');
@@ -17,6 +17,14 @@
     $view.subscribe((view) => button.setAttribute('aria-pressed', String(view === 'simple')));
     button.addEventListener('click', () => chooseView($view.get() === 'simple' ? 'drive' : 'simple'));
   }
+
+  // Why the drive isn't showing, when it's not the visitor's own choice (read out once, politely).
+  const NOTES: Partial<Record<string, string>> = {
+    'no-webgl': 'This browser can’t draw the 3D drive, so here is the still frame.',
+    slow: 'The drive was struggling on this device, so here is the still frame. Turn Simple view off to try again.',
+  };
+  const note = document.querySelector<HTMLElement>('[data-view-note]');
+  if (note) $viewReason.subscribe((reason) => (note.textContent = NOTES[reason] ?? ''));
 
   const sound = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
   if (sound) {

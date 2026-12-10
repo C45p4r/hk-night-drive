@@ -66,7 +66,10 @@ export class TierGovernor {
 
   /** Feed the last frame's duration in seconds. Returns true when the tier changed. */
   sample(dt: number): boolean {
-    if (dt <= 0 || dt > 0.5) return false; // tab switches, breakpoints
+    // A gap of seconds is a tab coming back or a breakpoint; anything shorter counts, even a
+    // device crawling at two frames a second.
+    if (dt <= 0 || dt > 2) return false;
+    dt = Math.min(dt, 0.5);
     // Learn the display interval from the fastest recent frames.
     this.samples.push(dt);
     if (this.samples.length > 120) this.samples.shift();
