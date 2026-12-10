@@ -6,7 +6,9 @@
  *   semi-enclosure, with the odd panel missing. The real corridor has them along
  *   North Point (a semi-enclosure about 500 m long, 6.9–9.5 m high, on the rebuilt
  *   westbound deck; docs/refs/README.md).
- * - Planter boxes along the parapet tops, in runs, some lush, some sparse.
+ * - Planter boxes along the parapet tops, in runs, some lush, some sparse: clipped
+ *   shrubs, or bougainvillea (magenta bracts on dark leaves) spilling over the
+ *   planter's lip toward the road, as on Hong Kong's flyovers.
  * - TD traffic CCTV on tall poles, about one a loop.
  *
  * Each has a base spacing, a seeded offset and a chance of being skipped; stretches
@@ -17,7 +19,7 @@ import { boxAt, type Builder, type Section } from './builder';
 import { placements, type Sequence } from './dressing';
 import { edges, GANTRIES, LOOP, loopIndex, MARGIN, slipDrop } from './layout';
 import type { RoadMaterial } from './materials';
-import { rng } from '../rng';
+import { rng, type Rng } from '../rng';
 
 type B = (m: RoadMaterial) => Builder;
 
@@ -84,6 +86,44 @@ function barrierSection(b: Barrier, s: number, inset: number): Section {
   ];
 }
 
+/** Planter top above the parapet, its half-width and half-length (m). */
+const PLANTER_TOP = 0.34;
+const PLANTER_HALF_W = 0.21;
+const PLANTER_HALF_L = 1.3;
+
+/**
+ * What grows in one planter: a clump of irregular blobs (Builder.blob) along it, a few
+ * smaller ones on top for a ragged crown; bougainvillea also sprawls over the lip on
+ * the road side (`inward` is −1 or +1, the road's side across) and droops a little
+ * down the planter's face.
+ */
+function plants(b: B, s: number, x: number, y: number, inward: number, lush: number, bougainvillea: boolean, r: Rng) {
+  const jitter = () => r.range(0.72, 1.25);
+  const mat: RoadMaterial = bougainvillea ? 'bougainvillea' : 'leaf';
+  const count = Math.round(4 + lush * 5);
+  for (let i = 0; i < count; i++) {
+    if (r.chance(0.12)) continue;
+    const along = -PLANTER_HALF_L + 0.2 + ((i + r.range(-0.3, 0.3)) / Math.max(1, count - 1)) * (2 * PLANTER_HALF_L - 0.4);
+    const h = r.range(0.16, 0.26 + lush * 0.34);
+    const w = r.range(0.17, 0.26);
+    b(mat).blob(s + along, x, y, [r.range(-0.05, 0.05), PLANTER_TOP + h * 0.8, 0], [w, h, r.range(0.22, 0.36)], jitter);
+    // A smaller blob on top, off-centre: a ragged crown rather than a hedge.
+    if (r.chance(0.55 + lush * 0.3)) {
+      const t = h * r.range(0.5, 0.8);
+      b(mat).blob(s + along + r.range(-0.2, 0.2), x, y, [r.range(-0.08, 0.08), PLANTER_TOP + h * 1.5 + t * 0.4, 0], [w * 0.7, t, w * 0.8], jitter);
+    }
+  }
+  if (!bougainvillea) return;
+  // Bougainvillea spilling over the road-side lip and drooping down the planter's face.
+  const spills = Math.round(2 + lush * 4);
+  for (let i = 0; i < spills; i++) {
+    const along = r.range(-PLANTER_HALF_L + 0.2, PLANTER_HALF_L - 0.2);
+    const out = inward * (PLANTER_HALF_W + r.range(0.02, 0.1));
+    const drop = r.range(0.05, 0.28 + lush * 0.2);
+    b('bougainvillea').blob(s + along, x, y, [out, PLANTER_TOP - drop * 0.4, 0], [r.range(0.1, 0.16), drop * 0.6 + 0.08, r.range(0.18, 0.34)], jitter);
+  }
+}
+
 export function buildFurniture(b: B, s0: number, s1: number) {
   // Noise barriers: panels, a steel post every 2.5 m, a top rail.
   for (let k = loopIndex(s0) - 1; k <= loopIndex(s1); k++) {
@@ -137,14 +177,7 @@ export function buildFurniture(b: B, s0: number, s1: number) {
       const x = foot(s) + outward * 0.46;
       const y = base(s) + PARAPET_TOP;
       b('planter').box(s, x, y, boxAt(0, 0.17, 0, 0.42, 0.34, 2.6));
-      const lush = run.float();
-      const tufts = Math.round(2 + lush * 4);
-      for (let i = 0; i < tufts; i++) {
-        if (r.chance(0.2)) continue;
-        const h = r.range(0.25, 0.4 + lush * 0.9);
-        const w = r.range(0.3, 0.55);
-        b('leaf').box(s + r.range(-1.1, 1.1), x + r.range(-0.08, 0.08), y + 0.3, boxAt(0, h / 2, 0, w, h, r.range(0.35, 0.8), r.range(-0.15, 0.15)));
-      }
+      plants(b, s, x, y, -outward, run.float(), run.chance(0.45), r);
     }
   }
 
