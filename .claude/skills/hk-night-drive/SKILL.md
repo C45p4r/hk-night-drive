@@ -23,7 +23,8 @@ Follow CLAUDE.md's non-negotiables first. This guide gives the numbers.
 | Yaw / roll | 0° / 0° | The camera is square behind the wheel centre |
 | Eye height | ≈ 1.10 m above the road | An estimate; tune it so the dash top lands where the photo has it |
 | `eyeLift` | 0 m (range 0 to +0.20) | Raises the eye for more road. Caspar decides the final value |
-| Phone portrait | Wider HFOV so all five gantry panels fit | See the brief, *Devices* |
+| Portrait screens | Fitted lens (`portraitLens` in `camera/projection.ts`) | Below `portraitBelowAspect` (1), the lens is the longest focal length that holds the `portrait` box of directions (azimuth −10° to +25°, elevation −31° to +17°: the gantry at 40 m, the whole wheel, the cluster, the phone mount), with a sideways and vertical lens shift to centre it; `slackAbove` splits the spare height |
+| Wide screens | Keep the 16:10 vertical view | Wider than `wideAbove` (1.6), the horizontal FOV grows instead of the top and bottom being cropped; 1440×900 and the T_12831 match are unchanged |
 
 These are starting values from a pinhole fit of the photo, not measurements. Align them with the dev `G` overlay (T_12831 at 40% opacity), then commit the result to `tunables.ts`.
 
@@ -155,7 +156,7 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
 
 ## Quality tiers and budgets
 
-Follow the brief: Ultra, High (0.85× resolution), Medium (0.7×, probe reflections) and Lite (a still poster). Tiers are chosen by a 2-second GPU test, and the scene drops one tier after 3 s over budget, never below Medium without asking. The 3D code must be under 400 KB gzip and load after first paint.
+Follow the brief: Ultra, High (0.85× resolution), Medium (0.7×, probe reflections) and Lite (a still poster). Tiers are chosen by a 2-second GPU test, and the scene drops one tier after 3 s over budget, never below Medium without asking. As built (`tier.ts`): touch screens start at Medium with the pixel ratio capped at 1.5 and a 30 fps budget; below Medium the render resolution steps down (`scale` to 0.55); a phone that still can't keep up falls back to Simple view, which says why. The first 5 s don't count. The 3D code must be under 400 KB gzip and load after first paint.
 
 ## Verification (golden frames)
 

@@ -69,7 +69,7 @@ Done:
 
 ### Milestone 5: polish and launch
 
-Status (2026-12-09): checkpoint 1 built on `develop` and waiting for review.
+Status (2026-12-09): checkpoints 1 and 2 built on `develop` and waiting for review.
 
 The brief's phase 5. Same rules as before: build on `develop` in small commits pushed as you go, and stop for Caspar's review at the end of each checkpoint, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items. Caspar asked for M4 to go live on 2026-12-09; otherwise merging to `main` stays his call.
 
