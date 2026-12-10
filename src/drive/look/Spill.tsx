@@ -1,7 +1,7 @@
 /**
  * Picks, every frame, the outside lights that spill into the cabin (look/cabinSpill.ts):
  * the two street lamps and the two signs that throw the most light in through the
- * glass right now, and the gantry's green panels while they're ahead. Each is
+ * glass right now, and the next gantry's green panels while they face the car. Each is
  * scored by how bright it is, how far away, and whether the glass lets it in at all
  * (seen from the dash and from the wheel). The hazard lights' amber pulse takes the
  * first slot while they're lit.
@@ -11,7 +11,7 @@ import { Color, Matrix4, Vector3 } from 'three/webgpu';
 import { car, flasherOn } from '../car';
 import { liveSigns } from '../city/live';
 import { pointAt } from '../road/centreline';
-import { gantriesBetween, laneCentre, LANES } from '../road/layout';
+import { gantriesBetween, laneCentre, LANES, type GantryKind } from '../road/layout';
 import { lampFalloff } from '../road/lamps';
 import { lamps } from '../road/materials';
 import { lampHeads } from '../road/tile';
@@ -36,6 +36,23 @@ const GANTRY_GREEN = new Color('#1f9a55');
 const GLOW = new Color('#9ca2c4');
 /** The middle of the gantry panels above the road (signs/gantry.ts). */
 const GANTRY_HEIGHT = 7.4;
+/**
+ * How much panel each gantry carries, and where (road/layout.ts GANTRIES): the 1 km and
+ * 500 m advance signs have only the exit panel over lane 1; the final advance sign and
+ * the sign at the split also span the mainline.
+ */
+const GANTRY_PANELS: Record<GantryKind, { lanes: [number, number]; area: number }> = {
+  ais: { lanes: [1, 1], area: 0.3 },
+  ads: { lanes: [1, 1], area: 0.3 },
+  fads: { lanes: [1, LANES], area: 1 },
+  ds: { lanes: [1, LANES], area: 1 },
+};
+/**
+ * The panels are a broad, flat emitter, not a bulb: within about this distance (m) their
+ * light stops growing as 1/d², and it leaves their face forwards, so it fades as the
+ * gantry passes overhead instead of flooding the cabin from above.
+ */
+const GANTRY_NEAR = 8;
 /**
  * The hazard lights: an amber pulse bounced off the wet road and in through the
  * windscreen (a light ahead, at eye height), a little in the city glow, and a
@@ -109,10 +126,20 @@ export function Spill() {
     for (const c of best(signList, 2)) chosen.push(c);
 
     // The next gantry's panels, while ahead.
-    for (const { s: gs } of gantriesBetween(drive.s - 5, drive.s + 150)) {
-      pointAt(gs, (laneCentre(1) + laneCentre(LANES)) / 2, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
+    for (const { s: gs, kind } of gantriesBetween(drive.s - 5, drive.s + 150)) {
+      const panels = GANTRY_PANELS[kind];
+      const x = (laneCentre(panels.lanes[0]) + laneCentre(panels.lanes[1])) / 2;
+      pointAt(gs, x, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
       const vis = visibility(eye);
-      if (vis > 0) chosen.push({ p: eye.clone(), color: GANTRY_GREEN.clone().multiplyScalar(K.gantry * vis) });
+      if (vis > 0) {
+        const d2 = eye.lengthSq();
+        // Lambert: the faces look back down the road (−Z is ahead in eye space).
+        const facing = Math.max(0, -eye.z) / Math.sqrt(d2);
+        // The shader divides by d²; this turns that into d² + near², an area light's cap.
+        const near = d2 / (d2 + GANTRY_NEAR * GANTRY_NEAR);
+        const k = K.gantry * panels.area * vis * facing * near;
+        if (k > 0) chosen.push({ p: eye.clone(), color: GANTRY_GREEN.clone().multiplyScalar(k) });
+      }
       break;
     }
 
