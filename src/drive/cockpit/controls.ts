@@ -11,6 +11,7 @@
  * pace and the cluster colour, temperature sets the rain and the fan the wipers, and
  * the centre screen pulls over or opens About this drive.
  */
+import { announceDestination, cycleDestination } from '../routes/trip';
 import { type Airflow, AIRFLOWS, car, notify, startCar, STATIONS, stopCar, TEMP_MAX, TEMP_MIN, VOLUME_MAX } from '../car';
 import { introHooks } from '../intro/state';
 import { changeLane, drive, pullOver, rejoin, touch } from '../sim';
@@ -56,6 +57,10 @@ function open(target: Target | null) {
   if (target.kind === 'layby') {
     if (on() && !parked()) pullOver();
   } else if (target.kind === 'about') $about.set(true);
+  else if (target.kind === 'destination' && on()) {
+    if (cycleDestination() === false) notify('ON THE WAY · CHANGE BACK ON THE CORRIDOR', 2.5);
+    else announceDestination(notify);
+  }
 }
 
 /** Sets off from the lay-by. */

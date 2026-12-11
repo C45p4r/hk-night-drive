@@ -16,15 +16,17 @@ import { car, clockText, START_UP, startPhase, STATIONS } from '../car';
 import { SIGN_LATIN } from '../fonts';
 import { exitAt } from '../road/exits';
 import { edges, gantriesBetween, gantryAhead, LANE, LANES, LAYBY_PULL, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, SLIP_LANES, slipShift } from '../road/layout';
-import { bayAt, drive, laneAt } from '../sim';
+import { bayAt, drive, laneAt, legLine } from '../sim';
+import { destinationInfo, trip } from '../routes/trip';
 import type { Display } from './screens';
 
 /** What the cursor can pick: pull over at the next lay-by, About this drive, or back to the map. */
-export type Target = { kind: 'layby' } | { kind: 'about' } | { kind: 'map' };
+export type Target = { kind: 'layby' } | { kind: 'about' } | { kind: 'map' } | { kind: 'destination' };
 
 /** The panel's rows (and the menu's tiles, with Map). */
 const ITEMS: { target: Target; label: string; pin: string }[] = [
   { target: { kind: 'layby' }, label: 'Lay-by', pin: 'P' },
+  { target: { kind: 'destination' }, label: 'Destination', pin: 'N' },
   { target: { kind: 'about' }, label: 'About this drive', pin: 'i' },
 ];
 
@@ -277,14 +279,24 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
     c.textAlign = 'left';
     c.fillStyle = C.ink;
     font(c, rowH * 0.4, 600);
+    if (d.target.kind === 'destination') {
+      // The destination's name in place of the label, or "Destination" when there is none.
+      const dest = destinationInfo();
+      let text = dest ? dest.en : d.label;
+      while (c.measureText(text).width > w - pad * 2 - rowH * 0.5 && text.length > 4) text = `${text.slice(0, -2)}…`;
+      c.fillStyle = dest ? C.ink : C.muted;
+      c.fillText(text, x0 + pad + rowH * 0.5, y + rowH / 2);
+      return;
+    }
     c.fillText(d.label, x0 + pad + rowH * 0.5, y + rowH / 2);
     if (d.target.kind !== 'layby') return;
     c.textAlign = 'right';
     c.fillStyle = C.muted;
     font(c, rowH * 0.32);
-    c.fillText(distanceText(metres), x0 + w - pad, y + rowH / 2);
+    c.fillText(trip.leg ? '—' : distanceText(metres), x0 + w - pad, y + rowH / 2);
   });
-  drawNextExit(c, x0 + pad, top + ITEMS.length * rowH + h * 0.05, w - 2 * pad, h);
+  if (trip.leg) drawStreet(c, x0 + pad, top + ITEMS.length * rowH + h * 0.05, w - 2 * pad, h);
+  else drawNextExit(c, x0 + pad, top + ITEMS.length * rowH + h * 0.05, w - 2 * pad, h);
   // Now playing.
   const a = car.audio;
   c.strokeStyle = C.rule;
@@ -298,6 +310,105 @@ function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: numbe
   font(c, h * 0.055);
   const playing = a.source === 'radio' ? `FM ${STATIONS[a.station].toFixed(1)}` : `Bluetooth · Track ${a.track}${a.playing ? '' : ' · paused'}`;
   c.fillText(a.muted ? 'Audio muted' : playing, x0 + pad, y0 + h * 0.93);
+}
+
+/** On a route: the street the car is on, and how far to the car park (or back to the Corridor). */
+function drawStreet(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const line = legLine();
+  if (!line) return;
+  const st = line.streetAt(trip.ls);
+  const left = Math.max(0, line.length - trip.ls);
+  const dest = destinationInfo();
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.fillStyle = C.muted;
+  font(c, h * 0.05, 600);
+  c.fillText(trip.leg === 'there' ? `To ${dest?.en ?? 'car park'}` : 'Back to Route 4', x, y + h * 0.03);
+  c.textAlign = 'right';
+  c.fillText(distanceText(left), x + w, y + h * 0.03);
+  c.textAlign = 'left';
+  c.fillStyle = C.ink;
+  font(c, h * 0.06, 600);
+  let text = st.en || (st.kind.includes('link') ? 'Slip road' : '');
+  while (c.measureText(text).width > w && text.length > 4) text = `${text.slice(0, -2)}…`;
+  c.fillText(text, x, y + h * 0.11);
+  if (st.zh) {
+    c.fillStyle = C.muted;
+    font(c, h * 0.05, 500);
+    c.fillText(st.zh, x, y + h * 0.18);
+  }
+}
+
+/** On a route, the map is the route itself, heading up around the car. */
+function drawRouteMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number) {
+  const line = legLine();
+  if (!line) return;
+  const k = h / 420;
+  const carY = y0 + h * 0.8;
+  const midX = x0 + w * 0.5;
+  const f = line.frameAt(trip.ls);
+  const cx = f.p.x;
+  const cz = f.p.z;
+  const hx = f.t.x;
+  const hz = f.t.z;
+  const hl = Math.hypot(hx, hz) || 1;
+  const fx = hx / hl;
+  const fz = hz / hl;
+  // Into the car's frame: forward up the screen, right to the right.
+  const at = (s: number) => {
+    const p = line.frameAt(s).p;
+    const dx = p.x - cx;
+    const dz = p.z - cz;
+    const ahead = dx * fx + dz * fz;
+    const right = dx * -fz + dz * fx;
+    return [midX + right * k, carY - ahead * k] as const;
+  };
+  c.save();
+  c.beginPath();
+  c.rect(x0, y0, w, h);
+  c.clip();
+  c.fillStyle = C.land;
+  c.fillRect(x0, y0, w, h);
+  const from = Math.max(0, trip.ls - 120);
+  const to = Math.min(line.length, trip.ls + 600);
+  for (const [width, colour] of [
+    [k * 14, C.roadEdge],
+    [k * 11, C.road],
+  ] as const) {
+    c.strokeStyle = colour;
+    c.lineWidth = width;
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let s = from; s <= to; s += 4) {
+      const [x, y] = at(s);
+      if (s === from) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  // The car park at the end of the there leg.
+  if (trip.leg === 'there' && line.length - trip.ls < 600) {
+    const [x, y] = at(line.length);
+    c.fillStyle = C.pin;
+    c.beginPath();
+    c.arc(x, y, h * 0.035, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    font(c, h * 0.04, 700);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('P', x, y + 0.5);
+  }
+  // The car.
+  c.fillStyle = C.accent;
+  c.beginPath();
+  c.moveTo(midX, carY - h * 0.035);
+  c.lineTo(midX + h * 0.022, carY + h * 0.02);
+  c.lineTo(midX - h * 0.022, carY + h * 0.02);
+  c.closePath();
+  c.fill();
+  c.restore();
 }
 
 /** The next exit: its number on a black plate, its destinations, and the distance to its gantry. */
@@ -339,10 +450,11 @@ function drawMenu(c: CanvasRenderingContext2D, x0: number, y0: number, w: number
   c.fillRect(x0, y0, w, h);
   const items: { target: Target; label: string }[] = [
     { target: { kind: 'layby' }, label: 'Pull over' },
+    { target: { kind: 'destination' }, label: 'Destination' },
     { target: { kind: 'about' }, label: 'About this drive' },
     { target: { kind: 'map' }, label: 'Map' },
   ];
-  const cols = 3;
+  const cols = 4;
   const gap = w * 0.02;
   const tw = (w - gap * (cols + 1)) / cols;
   const th = (h - gap * 2) * 0.6;
@@ -450,7 +562,8 @@ export function drawNav(display: Display) {
     const bar = Math.round(h * 0.1);
     drawStatus(c, w, bar);
     const split = Math.round(w * 0.64);
-    drawMap(c, 0, bar, split, h - bar);
+    if (trip.leg) drawRouteMap(c, 0, bar, split, h - bar);
+    else drawMap(c, 0, bar, split, h - bar);
     drawPanel(c, split, bar, w - split, h - bar);
     if (nav.menu) drawMenu(c, 0, bar, w, h - bar);
     drawCursor(c);

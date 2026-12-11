@@ -16,7 +16,8 @@ import { cameraMotion } from './camera/DriverCamera';
 import { $intro, introActive, introOwnsDrive } from './intro/state';
 import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
-import { car, START_UP } from './car';
+import { car, notify, START_UP } from './car';
+import { announceDestination, cycleDestination } from './routes/trip';
 import { changeLane, cruise, drive, laneChangeState, pullOver, readout, rejoin, step, touch } from './sim';
 import { $drive, $reduceMotion, $view } from './state';
 import { tune } from './tunables';
@@ -26,6 +27,7 @@ const RIGHT = new Set(['d', 'D', 'ArrowRight']);
 const GAS = new Set(['w', 'W', 'ArrowUp']);
 const BRAKE = new Set(['s', 'S', 'ArrowDown']);
 const PARK = new Set(['p', 'P', ' ']);
+const DESTINATION = new Set(['n', 'N']);
 
 function ignored(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
@@ -59,6 +61,11 @@ function useKeyboard() {
         if (e.key === ' ' && (e.target as HTMLElement | null)?.closest?.('a, button, summary')) return;
         e.preventDefault();
         if (!e.repeat) pullOver();
+      } else if (DESTINATION.has(e.key)) {
+        if (e.repeat) return;
+        e.preventDefault();
+        if (cycleDestination() === false) notify('ON THE WAY · CHANGE BACK ON THE CORRIDOR', 2.5);
+        else announceDestination(notify);
       } else if (e.key === 'Escape') {
         if (drive.phase === 'cruise' || drive.phase === 'rejoining') {
           drive.autopilot = true;
