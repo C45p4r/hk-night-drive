@@ -123,12 +123,13 @@ BOTTOM = spline([(NOSE, 0.30), (NOSE - 0.008, 0.245), (NOSE - 0.04, 0.20), (2.05
 # the belt line rising along the doors; the hatch's shoulders at the back.
 TOP = spline(
     [
-        (NOSE, 0.70),
-        (NOSE - 0.006, 0.752),
-        (NOSE - 0.022, 0.782),
-        (NOSE - 0.06, 0.802),
-        (NOSE - 0.15, 0.826),
-        (1.70, 0.875),
+        (NOSE, 0.66),
+        (NOSE - 0.01, 0.725),
+        (NOSE - 0.035, 0.768),
+        (NOSE - 0.08, 0.797),
+        (NOSE - 0.16, 0.823),
+        (NOSE - 0.30, 0.846),
+        (1.70, 0.872),
         (1.30, 0.925),
         (0.86, 0.985),
         (0.2, 1.003),
@@ -153,26 +154,40 @@ ROOF = spline(
         (0.69, 1.105),
         (0.49, 1.235),
         (0.29, 1.335),
-        (0.04, 1.405),
-        (-0.30, 1.435),
-        (-0.80, 1.438),
-        (-1.10, 1.426),
-        (-1.35, 1.402),
-        (-1.55, 1.372),
-        (-1.66, 1.345),
+        (0.04, 1.392),
+        (-0.30, 1.43),
+        (-0.60, 1.443),
+        (-0.90, 1.436),
+        (-1.15, 1.415),
+        (-1.38, 1.385),
+        (-1.55, 1.355),
+        (-1.66, 1.332),
         (-1.78, 1.258),
         (-1.90, 1.165),
         (RW_BASE, 1.062),
     ]
 )
 # How far out the roof edge (top of the side glass) sits; narrower toward the windscreen base.
-ROOF_EDGE = spline([(WS_BASE, 0.78), (0.54, 0.665), (0.24, 0.64), (-1.2, 0.632), (-1.5, 0.618), (-1.75, 0.60), (RW_BASE, 0.64)])
+ROOF_EDGE = spline([(WS_BASE, 0.78), (0.54, 0.655), (0.24, 0.625), (-0.6, 0.615), (-1.2, 0.612), (-1.5, 0.60), (-1.75, 0.585), (RW_BASE, 0.62)])
 
 
 def bonnet_crease(y):
     """How far out the bonnet's crease runs: from beside the A-pillar's foot, converging on the grille's top corners."""
     t = min(1.0, max(0.0, (y - WS_BASE) / (NOSE - 0.06 - WS_BASE)))
     return 0.50 + (0.30 - 0.50) * t
+
+
+def lean_nose(o, back=0.11, length=0.5):
+    """Lay the face back: the higher up the nose, the further back, so the fascia leans
+    from the lip up to the bonnet's edge as on the car, instead of standing upright."""
+    for v in o.data.vertices:
+        y, z = v.co.y, v.co.z
+        t = (y - (NOSE - length)) / length
+        if t <= 0:
+            continue
+        w = t * t * (3 - 2 * t)
+        k = min(1.0, max(0.0, (z - 0.36) / 0.44)) ** 1.25
+        v.co.y = y - back * w * k
 
 
 def lower_section(y):
@@ -198,10 +213,12 @@ def lower_section(y):
         (0.985 * w, zw - min(0.10, h * 0.15)),
         (w, zw),
     ]
-    side = [(w, zw), (0.992 * w, zw + (zt - zw) * 0.45), (0.965 * w, zt - 0.035), (0.925 * w, zt - 0.008)]
+    # The wings stand proud of the bonnet toward the nose, over the headlamps.
+    lift = 0.03 * min(1.0, max(0.0, (y - 1.25) / 0.6)) if bonnet else 0.0
+    side = [(w, zw), (0.992 * w, zw + (zt - zw) * 0.45), (0.965 * w, zt - 0.035 + lift * 0.6), (0.925 * w, zt - 0.008 + lift)]
     edge = side[-1]
-    outer = [edge, ((edge[0] + cx) / 2 + 0.01, zt + ridge * 0.45), (cx, zt + ridge)]
-    inner = [(cx, zt + ridge), (cx * 0.55, zt + crown * 0.985), (0.0, zt + crown)]
+    outer = [edge, ((edge[0] + cx) / 2 + 0.01, zt + ridge * 0.45 - lift * 0.5), (cx, zt + ridge)]
+    inner = [(cx, zt + ridge), (cx * 0.55, zt + crown * 0.985 + lift * 0.4), (0.0, zt + crown + lift * 0.5)]
     pts = resample(lower, 10) + resample(side, 6)[1:] + resample(outer, 6)[1:] + resample(inner, 8)[1:]
     pts[0] = (0.0, pts[0][1])
     pts[-1] = (0.0, pts[-1][1])
@@ -214,13 +231,15 @@ def greenhouse_section(y):
     xb = 0.88 * WIDTH(y) - 0.005
     xe = ROOF_EDGE(y)
     rise = max(0.0, zt - zb)
-    ze = zb + rise * 0.88
+    c = min(0.07, rise * 0.17)
+    ze = zt - c
     return [
         (xb, zb),
-        (xb + (xe - xb) * 0.45 + 0.012, zb + (ze - zb) * 0.45),
+        (xb + (xe - xb) * 0.45 + 0.014, zb + (ze - zb) * 0.45),
         (xe, ze),
-        (xe * 0.9, zb + rise * 0.975),
-        (xe * 0.5, zb + rise * 0.998),
+        (xe * 0.9, ze + c * 0.42),
+        (xe * 0.68, ze + c * 0.78),
+        (xe * 0.36, ze + c * 0.95),
         (0.0, zt),
     ]
 
@@ -313,6 +332,10 @@ def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None
         bm.faces.new(list(reversed(rows[-1])) if ys[-1] > ys[0] else rows[-1])
         bm.faces.new(rows[0] if ys[-1] > ys[0] else list(reversed(rows[0])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # An open surface can come out facing either way: make it face out from the car's axis.
+    out = sum(f.normal.dot(f.calc_center_median() - Vector((0, f.calc_center_median().y, 0.6))) * f.calc_area() for f in bm.faces)
+    if out < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -410,6 +433,17 @@ def offset_outline(poly, d):
         p = b + m * d * k
         out.append((p.x, p.y))
     return out
+
+
+def roof_z(x, y):
+    """The roof's height at x across the section at y, out to the roof edge."""
+    pts = resample(greenhouse_section(y)[2:], 16)
+    x = min(abs(x), pts[0][0])
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        if x1 <= x <= x0:
+            f = (x0 - x) / (x0 - x1) if x0 > x1 else 0.0
+            return z0 + (z1 - z0) * f
+    return pts[-1][1]
 
 
 def side_x(y, z):
@@ -1258,13 +1292,14 @@ def spoiler(coll):
     for i in range(n):
         t = i / (n - 1)
         y = y0 + (y1 - y0) * t
-        z = ROOF(y0) + 0.004 - 0.045 * t * t
+        drop = 0.004 - 0.045 * t * t
         th = 0.035 * (1 - t) + 0.01
         w = ROOF_EDGE(y0) + 0.01 - 0.03 * t * t
         xs = [-w, -w * 0.97, -w * 0.6, 0.0, w * 0.6, w * 0.97, w]
-        bulge = [0.0, 0.008, 0.016, 0.018, 0.016, 0.008, 0.0]
-        tops.append([bm.verts.new((x, y, z + b_)) for x, b_ in zip(xs, bulge)])
-        bots.append([bm.verts.new((x * 0.995, y, z + b_ * 0.5 - th)) for x, b_ in zip(xs, bulge)])
+        # The spoiler carries on the roof's own crown.
+        zs = [roof_z(x * ROOF_EDGE(y0) / w, y0) + drop for x in xs]
+        tops.append([bm.verts.new((x, y, z)) for x, z in zip(xs, zs)])
+        bots.append([bm.verts.new((x * 0.995, y, z - th)) for x, z in zip(xs, zs)])
     paint, black = [], []
     for k in range(n - 1):
         for i in range(6):
@@ -1504,12 +1539,13 @@ def main():
 
     ys = dense_stations(TAIL, NOSE, 0.03, fine=((TAIL, TAIL + 0.1), (NOSE - 0.12, NOSE)))
     lower = loft("body-lower", ys, lower_section, True, True, "carPaint", coll)
+    lean_nose(lower)
     smooth(lower)
     cut_arches(lower, coll)
     smooth(lower)
     rocker(lower)
     ys = sorted(set(dense_stations(RW_BASE, WS_BASE, 0.025, fine=((RW_BASE, RW_BASE + 0.05), (WS_BASE - 0.05, WS_BASE))) + GREENHOUSE_BREAKS))
-    green = loft("body-greenhouse", ys, greenhouse_section, False, False, "carPaint", coll, ["carPaint", "carGlass", "carTrim"], samples=18)
+    green = loft("body-greenhouse", ys, greenhouse_section, False, False, "carPaint", coll, ["carPaint", "carGlass", "carTrim"], samples=24)
     smooth(green)
     paint_greenhouse(green)
     open_cabin_top(lower)
