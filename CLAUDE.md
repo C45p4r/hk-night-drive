@@ -123,7 +123,7 @@ The brief's *Cinematic direction*: the few exterior shots that punctuate the big
 
 ### Milestone 7: off the Corridor
 
-Status (2026-12-11): checkpoint 1 done (routes in `docs/refs/README.md`, *M7 checkpoint 1*). Caspar chose all three destinations: A Tin Hau Car Park, B City Garden (North Point), C Lai Tak Tsuen (Tai Hang, the route back through the real Tai Hang Road roundabout). Next: checkpoint 2, the road graph. Caspar asked for it: you can't park beside a highway, so the car should be able to leave by a real exit, drive into the city to a real car park, and come back to the Corridor by a roundabout.
+Status (2026-12-11): checkpoint 1 done (routes in `docs/refs/README.md`, *M7 checkpoint 1*). Caspar chose all three destinations: A Tin Hau Car Park, B City Garden (North Point), C Lai Tak Tsuen (Tai Hang, the route back through the real Tai Hang Road roundabout). Checkpoint 2 (the road graph: routes as data, the car following them, bare streets, the destination picker) is on `develop` for review. Next: checkpoint 3, city streets. Caspar asked for it: you can't park beside a highway, so the car should be able to leave by a real exit, drive into the city to a real car park, and come back to the Corridor by a roundabout.
 
 **Rule changes this needs (proposed; Caspar confirms before checkpoint 2):**
 - Non-negotiable 4 becomes: the Corridor is still where every drive starts and where autopilot lives. Autopilot keeps to lane 2 and never takes an exit **on its own**; the visitor can choose a destination, and then it takes that exit.
@@ -161,6 +161,7 @@ src/drive/               React island for the 3D drive
   cabin/                 Blender cabin model, cluster texture, materials, trace
   cockpit/               working controls, centre screen, phone
   road/                  spline treadmill tiles, layout, lamps, dressing
+  routes/                M7 trips off the Corridor: OSM route data, street lines, street tiles, trip state
   signs/                 TD-standard gantry panels (canvas-text textures)
   city/                  procedural city, skyline, signs
   look/                  wet road, drizzle and wipers, spill, post, lighting

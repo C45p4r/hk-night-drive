@@ -123,6 +123,14 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 - **Far layers:** the Central skyline ahead is a slow-parallax panorama. The Kowloon shore is real geometry standing still in the world across the harbour (`city/shore.ts`, 400 m chunks), so it has true parallax.
 - **Traffic** (`traffic/`, its own lazy chunk): five unbadged models (taxi, MPV, EV saloon with a police variant, light van, double-decker), tinted glass, no model twice in a row, at most one bus per loop. Vehicles keep left, overtake on the right and never cross between lane 1 and the mainline. The sim's lane changes check `laneBusy`, and autopilot overtakes slow vehicles. Golden frames get one seeded still vehicle. Tunables: `traffic.density`, `traffic.lamps`.
 
+## Routes off the Corridor (M7)
+
+- **Data:** `routes/data.ts` is generated from OpenStreetMap by `scripts/routes/export_routes.py` (fetch with `fetch_osm.sh` and `fetch_heights.py`; never hand-edit it). Three routes (A Tin Hau Car Park, B City Garden, C Lai Tak Tsuen), each a `there` and a `back` leg: points in metres, street spans (names, lanes, class), signals and crossings, heights relative to the main deck (flat streets at ground, −10 m; hill streets from SRTM, held to 14%).
+- **Street lines** (`routes/street.ts`): each leg is a road like the Corridor's centreline, sampled per metre, junction corners rounded to at most 12 m. The car keeps to the leftmost lane; near the Corridor a leg's deck is held to one lane.
+- **Joining the endless road:** a leg is placed in the world by a matrix (`trip.place`). The there leg starts on the exit lane at `SPLIT.divergeTo` of a loop whose exit matches the route; the back leg ends at `SPLIT.mergeFrom` two loops on. While the car is on a leg, `drive.s` holds still at that Corridor point, so everything placed along the Corridor stays where it was; the Corridor's blocks are hidden. The first and last 30 m of a leg are drawn by the Corridor's slip road (`OVERLAP`).
+- **Rules:** autopilot never leaves without a destination (N key, or the nav screen's Destination row). On a leg: no lane changes or pull-over, 50 km/h in town and 70 on the decks, slowing for corners (2 m/s² sideways). The there leg ends parked at the car park; setting off (Esc, D) takes the back leg.
+- Dev: `window.__drive.trip`, and `trip.ls` can be set to jump along a leg.
+
 ## Hong Kong Transport Department signage
 
 Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch. 8.
