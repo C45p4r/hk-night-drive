@@ -34,7 +34,7 @@ from lib import clear_collection, collection, material
 AXLE_F, AXLE_R = 1.30, -1.30
 TYRE_R = 0.3127
 TRACK = 1.535 / 2
-NOSE, TAIL = 2.215, -2.14
+NOSE, TAIL = 2.24, -2.11
 EYE = (0.37, -0.20, 1.10)
 
 EXTERIOR_COLOURS = {
@@ -98,77 +98,170 @@ def spline(table):
 # flat), full over both arches, tucked at the tail lamps.
 WIDTH = spline(
     [
-        (NOSE, 0.42),
-        (NOSE - 0.008, 0.56),
-        (NOSE - 0.03, 0.66),
-        (NOSE - 0.08, 0.745),
-        (NOSE - 0.17, 0.81),
-        (1.85, 0.855),
-        (1.60, 0.876),
-        (1.30, 0.8825),
-        (0.75, 0.873),
-        (-0.40, 0.868),
-        (-1.30, 0.8825),
-        (-1.65, 0.872),
-        (-1.88, 0.846),
-        (TAIL + 0.12, 0.80),
-        (TAIL + 0.05, 0.735),
-        (TAIL + 0.015, 0.64),
-        (TAIL, 0.52),
+        (NOSE, 0.30),
+        (2.215, 0.43),
+        (2.18, 0.475),
+        (2.15, 0.515),
+        (2.10, 0.59),
+        (2.04, 0.677),
+        (1.98, 0.752),
+        (1.92, 0.80),
+        (1.86, 0.828),
+        (1.78, 0.849),
+        (1.69, 0.869),
+        (1.60, 0.878),
+        (1.45, 0.8825),
+        (1.0, 0.881),
+        (0.80, 0.874),
+        (0.40, 0.876),
+        (0.0, 0.88),
+        (-0.40, 0.878),
+        (-0.75, 0.875),
+        (-0.95, 0.881),
+        (-1.20, 0.8825),
+        (-1.40, 0.877),
+        (-1.60, 0.870),
+        (-1.72, 0.853),
+        (-1.84, 0.833),
+        (-1.93, 0.806),
+        (-1.98, 0.764),
+        (-2.01, 0.712),
+        (-2.04, 0.635),
+        (-2.07, 0.53),
+        (-2.095, 0.44),
+        (TAIL, 0.36),
     ]
 )
-# Underside: the front lip, the rocker, the diffuser kicking up at the back.
-BOTTOM = spline([(NOSE, 0.30), (NOSE - 0.008, 0.245), (NOSE - 0.04, 0.20), (2.05, 0.18), (1.8, 0.165), (1.2, 0.16), (-1.2, 0.16), (-1.8, 0.18), (-2.0, 0.24), (TAIL + 0.03, 0.31), (TAIL, 0.36)])
-# The lower body's top: a tall, blunt nose and a short bonnet rising to the windscreen;
-# the belt line rising along the doors; the hatch's shoulders at the back.
+# Underside (from the blueprint): the front lip, the sills, the bumper rising at the back.
+BOTTOM = spline([(NOSE, 0.40), (2.225, 0.25), (2.20, 0.212), (2.15, 0.205), (2.10, 0.19), (2.0, 0.178), (1.9, 0.165), (1.7, 0.166), (1.0, 0.163), (0.9, 0.16), (-0.95, 0.16), (-1.65, 0.195), (-1.78, 0.19), (-1.85, 0.202), (-1.95, 0.232), (-2.05, 0.272), (-2.095, 0.29), (TAIL, 0.33)])
+# The lower body's top (from the blueprint's side view): the nose rolling down into the
+# grille, the bonnet climbing all the way to the cowl, the belt rising gently along the
+# doors to the hatch, the hatch below the glass falling to the tail lamps and the bumper.
 TOP = spline(
     [
-        (NOSE, 0.66),
-        (NOSE - 0.01, 0.725),
-        (NOSE - 0.035, 0.768),
-        (NOSE - 0.08, 0.797),
-        (NOSE - 0.16, 0.823),
-        (NOSE - 0.30, 0.846),
-        (1.70, 0.872),
-        (1.30, 0.925),
-        (0.86, 0.985),
-        (0.2, 1.003),
-        (-0.8, 1.04),
-        (-1.4, 1.085),
-        (-1.75, 1.105),
-        (-1.95, 1.09),
-        (TAIL + 0.10, 1.06),
-        (TAIL + 0.045, 1.03),
-        (TAIL + 0.012, 0.97),
-        (TAIL, 0.90),
+        (NOSE, 0.47),
+        (2.225, 0.52),
+        (2.20, 0.555),
+        (2.175, 0.59),
+        (2.15, 0.635),
+        (2.126, 0.68),
+        (2.10, 0.712),
+        (2.05, 0.755),
+        (2.0, 0.785),
+        (1.93, 0.818),
+        (1.83, 0.85),
+        (1.73, 0.876),
+        (1.61, 0.90),
+        (1.49, 0.922),
+        (1.37, 0.94),
+        (1.17, 0.955),
+        (1.0, 0.94),
+        (0.86, 0.918),
+        (0.70, 0.928),
+        (0.30, 0.952),
+        (-0.20, 0.975),
+        (-0.80, 1.0),
+        (-1.10, 1.015),
+        (-1.40, 1.03),
+        (-1.60, 1.04),
+        (-1.75, 1.05),
+        (-1.86, 1.048),
+        (-1.91, 1.0),
+        (-1.95, 0.95),
+        (-1.97, 0.88),
+        (-1.99, 0.78),
+        (-2.02, 0.70),
+        (-2.06, 0.645),
+        (-2.09, 0.60),
+        (-2.103, 0.52),
+        (TAIL, 0.44),
     ]
 )
 # Height of the widest line: the shoulder over the arches.
 WAIST = spline([(NOSE, 0.50), (2.0, 0.60), (1.3, 0.64), (0.0, 0.63), (-1.3, 0.66), (-1.9, 0.66), (TAIL, 0.62)])
 
-# The greenhouse spans the windscreen base to the rear window base.
-WS_BASE, RW_BASE = 0.86, -2.03
+# The greenhouse spans the windscreen base to the rear window base. The windscreen's base
+# wraps forward: it meets the A-pillars at WS_BASE and the centreline at WS_CENTRE.
+WS_BASE, WS_CENTRE, RW_BASE = 0.86, 1.17, -1.86
+# The roof's centreline (from the blueprint): up the windscreen, over the roof peaking
+# behind the B-pillar, under the spoiler and down the rear glass.
 ROOF = spline(
     [
-        (WS_BASE, 0.985),
-        (0.69, 1.105),
-        (0.49, 1.235),
-        (0.29, 1.335),
-        (0.04, 1.392),
-        (-0.30, 1.43),
-        (-0.60, 1.443),
-        (-0.90, 1.436),
-        (-1.15, 1.415),
-        (-1.38, 1.385),
-        (-1.55, 1.355),
-        (-1.66, 1.332),
-        (-1.78, 1.258),
-        (-1.90, 1.165),
-        (RW_BASE, 1.062),
+        (WS_CENTRE, 0.975),
+        (1.0, 1.045),
+        (0.9, 1.10),
+        (0.8, 1.155),
+        (0.7, 1.207),
+        (0.6, 1.256),
+        (0.5, 1.30),
+        (0.4, 1.342),
+        (0.33, 1.364),
+        (0.25, 1.38),
+        (0.10, 1.40),
+        (0.0, 1.41),
+        (-0.25, 1.423),
+        (-0.45, 1.427),
+        (-0.70, 1.421),
+        (-0.90, 1.41),
+        (-1.10, 1.397),
+        (-1.30, 1.38),
+        (-1.45, 1.355),
+        (-1.52, 1.31),
+        (-1.56, 1.262),
+        (-1.65, 1.195),
+        (-1.75, 1.122),
+        (RW_BASE, 1.05),
     ]
 )
-# How far out the roof edge (top of the side glass) sits; narrower toward the windscreen base.
-ROOF_EDGE = spline([(WS_BASE, 0.78), (0.54, 0.655), (0.24, 0.625), (-0.6, 0.615), (-1.2, 0.612), (-1.5, 0.60), (-1.75, 0.585), (RW_BASE, 0.62)])
+# How far out the roof edge sits (the top of the side glass's lean), and along the
+# windscreen the A-pillar's outer line, out to the belt at its foot.
+ROOF_EDGE = spline([(WS_BASE, 0.787), (0.6, 0.668), (0.33, 0.566), (0.0, 0.556), (-0.5, 0.552), (-1.0, 0.545), (-1.3, 0.53), (-1.5, 0.51), (-1.7, 0.49), (RW_BASE, 0.475)])
+CROWN = 0.03  # the roof's rise from its edge to the centreline
+
+
+def ws_wrap(y):
+    """How far the windscreen's sides sit behind its centreline: much at the base, little at the header."""
+    if y >= WS_BASE:
+        return 0.31
+    if y <= 0.1:
+        return 0.0
+    if y <= 0.33:
+        return 0.03 * (y - 0.1) / 0.23
+    return 0.03 + (0.31 - 0.03) * ((y - 0.33) / (WS_BASE - 0.33)) ** 1.3
+
+
+def belt_x(y):
+    """Where the side glass rises from the body: just inboard of the belt's edge."""
+    return 0.90 * WIDTH(y) - 0.005
+
+
+def top_z(x, y):
+    """The greenhouse's top surface at (x, y): the windscreen wrapping back toward its sides, the roof crowned."""
+    xa = belt_x(WS_BASE)
+    u = min(1.0, abs(x) / xa)
+    return ROOF(y + ws_wrap(y) * u**2.2) - CROWN * (abs(x) / 0.556) ** 2
+
+
+def ws_half(y):
+    """The windscreen base's half-width at y, between the A-pillars' feet and the centreline."""
+    u = min(1.0, max(0.0, (WS_CENTRE - y) / (WS_CENTRE - WS_BASE)))
+    return belt_x(WS_BASE) * u ** (1 / 2.2)
+
+
+def bonnet_z(x, y):
+    """The lower body's top surface height at x across the section at y."""
+    pts = lower_section(y)
+    top = [pts[-1]]
+    for p in reversed(pts[:-1]):
+        if p[0] < top[-1][0]:
+            break
+        top.append(p)
+    x = abs(x)
+    for (x0, z0), (x1, z1) in zip(top, top[1:]):
+        if x0 <= x <= x1:
+            f = (x - x0) / (x1 - x0) if x1 > x0 else 0.0
+            return z0 + (z1 - z0) * f
+    return top[-1][1]
 
 
 def bonnet_crease(y):
@@ -198,8 +291,10 @@ def lower_section(y):
     bonnet two creases with a raised centre between them, the outer panels falling
     away to the wings. Resampled piece by piece, so the edge and the creases stay crisp.
     """
-    w, zb, zt, zw = WIDTH(y), BOTTOM(y), TOP(y), WAIST(y)
+    w, zb, zt = WIDTH(y), BOTTOM(y), TOP(y)
     h = zt - zb
+    # The widest line stays inside the section where the bumpers get low.
+    zw = min(WAIST(y), zb + h * 0.62)
     bonnet = y > WS_BASE - 0.02
     crown = 0.03 if bonnet else 0.012
     cx = min(bonnet_crease(y), 0.8 * w) if bonnet else 0.5 * w
@@ -215,33 +310,52 @@ def lower_section(y):
     ]
     # The wings stand proud of the bonnet toward the nose, over the headlamps.
     lift = 0.03 * min(1.0, max(0.0, (y - 1.25) / 0.6)) if bonnet else 0.0
-    side = [(w, zw), (0.992 * w, zw + (zt - zw) * 0.45), (0.965 * w, zt - 0.035 + lift * 0.6), (0.925 * w, zt - 0.008 + lift)]
+    # Toward the nose and the tail the belt's crisp edge rounds off into the bumpers.
+    r = max(min(1.0, max(0.0, (-1.95 - y) / 0.1)), min(1.0, max(0.0, (y - 2.08) / 0.1)))
+    side = [
+        (w, zw),
+        (0.992 * w, zw + (zt - zw) * 0.45),
+        ((0.965 - 0.03 * r) * w, zt - 0.035 - 0.05 * r + lift * 0.6),
+        ((0.925 - 0.08 * r) * w, zt - 0.008 - 0.004 * r + lift),
+    ]
     edge = side[-1]
     outer = [edge, ((edge[0] + cx) / 2 + 0.01, zt + ridge * 0.45 - lift * 0.5), (cx, zt + ridge)]
     inner = [(cx, zt + ridge), (cx * 0.55, zt + crown * 0.985 + lift * 0.4), (0.0, zt + crown + lift * 0.5)]
-    pts = resample(lower, 10) + resample(side, 6)[1:] + resample(outer, 6)[1:] + resample(inner, 8)[1:]
+    if bonnet:
+        top = resample(outer, 6)[1:] + resample(inner, 8)[1:]
+    else:
+        # No creases off the bonnet: one smooth curve from the belt's edge to the centre.
+        top = resample([edge, (0.5 * w, zt + crown * 0.85), (0.0, zt + crown)], 13)[1:]
+    pts = resample(lower, 10) + resample(side, 6)[1:] + top
     pts[0] = (0.0, pts[0][1])
     pts[-1] = (0.0, pts[-1][1])
     return pts
 
 
 def greenhouse_section(y):
-    zt = ROOF(y)
-    zb = TOP(y)
-    xb = 0.88 * WIDTH(y) - 0.005
-    xe = ROOF_EDGE(y)
-    rise = max(0.0, zt - zb)
-    c = min(0.07, rise * 0.17)
-    ze = zt - c
-    return [
-        (xb, zb),
-        (xb + (xe - xb) * 0.45 + 0.014, zb + (ze - zb) * 0.45),
-        (xe, ze),
-        (xe * 0.9, ze + c * 0.42),
-        (xe * 0.68, ze + c * 0.78),
-        (xe * 0.36, ze + c * 0.95),
-        (0.0, zt),
-    ]
+    """
+    Half-section from the belt (or, ahead of the A-pillars, the windscreen's base on the
+    bonnet) up to the top centre: the side glass leaning in to the roof edge, then the
+    windscreen or the crowned roof across.
+    """
+    if y > WS_BASE:
+        xb = max(0.004, ws_half(y))
+        zb = bonnet_z(xb, y) - 0.008
+        pts = [(xb, zb)]
+        for k in range(1, 9):
+            x = xb * (1 - k / 9)
+            pts.append((x, max(top_z(x, y), zb + 0.002 * k)))
+        pts.append((0.0, max(top_z(0.0, y), zb + 0.02)))
+        return pts
+    xb, zb = belt_x(y), TOP(y)
+    xe = min(ROOF_EDGE(y), xb - 0.01)
+    ze = max(top_z(xe, y), zb + 0.01)
+    pts = [(xb, zb), (xb + (xe - xb) * 0.45 + 0.01, zb + (ze - zb) * 0.45), (xe, ze)]
+    for k in range(1, 7):
+        x = xe * (1 - k / 7)
+        pts.append((x, top_z(x, y)))
+    pts.append((0.0, top_z(0.0, y)))
+    return pts
 
 
 def resample(pts, n):
@@ -348,30 +462,24 @@ def loft(name, ys, section, closed_ring, cap_ends, mat_key, coll, materials=None
 
 # The greenhouse's glass, drawn in side view (y along the car, z up) and laid on the
 # subdivided skin face by face, so the window line can taper and rise like the real one.
-SIDE_GLASS_FRONT = (0.74, 0.995)  # the side glass's front lower corner, behind the mirror sail
-A_PILLAR_TOP = (0.40, 1.37)  # where the A-pillar meets the roof rail
-B_PILLAR = (-0.31, -0.21)
-QUARTER_GAP = (-1.03, -0.985)
-QUARTER_TIP = -1.50  # the rear quarter window closes to a point here, under the roof rail
-KICK_FROM = -0.92  # where the window's lower edge starts to rise toward the tip
+SIDE_GLASS_FRONT = (0.70, 0.945)  # the side glass's front lower corner, behind the mirror sail
+A_PILLAR_TOP = (0.31, 1.31)  # where the side glass's front edge meets its top
+B_PILLAR = (-0.36, -0.20)
+QUARTER_GAP = (-0.865, -0.83)  # the bar between the rear door's glass and the fixed quarter glass
+QUARTER_END = -1.105  # the quarter glass's rounded rear end
 FRAME = 0.03  # the black window surround
-ROOF_FRONT, ROOF_REAR = 0.39, -1.64
-GREENHOUSE_BREAKS = [SIDE_GLASS_FRONT[0], *B_PILLAR, *QUARTER_GAP, ROOF_FRONT, ROOF_REAR, QUARTER_TIP]
+ROOF_FRONT, ROOF_REAR = 0.33, -1.50
+GREENHOUSE_BREAKS = [SIDE_GLASS_FRONT[0], *B_PILLAR, *QUARTER_GAP, ROOF_FRONT, ROOF_REAR, QUARTER_END]
 
 
 def glass_top(y):
-    """The side glass's upper edge: just under the roof rail."""
-    edge = greenhouse_section(y)[2][1]
-    return edge - 0.03
+    """The side glass's upper edge: under the body-coloured roof rail."""
+    return top_z(ROOF_EDGE(y), y) - 0.065
 
 
 def glass_bottom(y):
-    """The side glass's lower edge: the belt, kicking up over the rear quarter to meet the top at its tip."""
-    z = TOP(y) + 0.012
-    if y < KICK_FROM:
-        t = min(1.0, (KICK_FROM - y) / (KICK_FROM - QUARTER_TIP))
-        z += (glass_top(y) - z) * t**1.6
-    return z
+    """The side glass's lower edge: the belt."""
+    return TOP(y) + 0.012
 
 
 def glass_front(z):
@@ -409,7 +517,16 @@ def window_outlines():
         + _along(yt, B_PILLAR[1], glass_top)
     )
     rear = _along(QUARTER_GAP[1], B_PILLAR[0], glass_bottom) + _along(B_PILLAR[0], QUARTER_GAP[1], glass_top)
-    quarter = _along(QUARTER_TIP, QUARTER_GAP[0], glass_bottom, 0.015) + _along(QUARTER_GAP[0], QUARTER_TIP, glass_top, 0.015)[:-1]
+    # The quarter glass: a D, its rear end rounded under the roof rail.
+    qb = QUARTER_END + 0.045
+    bot = _along(qb, QUARTER_GAP[0], glass_bottom, 0.015)
+    top = _along(QUARTER_GAP[0], -1.0, glass_top, 0.015)
+    z0, z1 = glass_bottom(qb), glass_top(-1.0)
+    end = []
+    for k in range(1, 12):
+        a = math.pi * k / 12
+        end.append((QUARTER_END + 0.105 - 0.105 * math.sin(a) - 0.0 * k, z1 + (z0 - z1) * (1 - math.cos(a)) / 2))
+    quarter = bot + top + end
     sail = [(sail_y, glass_bottom(sail_y)), (glass_front(lo), lo), (glass_front(sail_z), sail_z)]
     return {"front": front, "rear": rear, "quarter": quarter, "sail": sail}
 
@@ -436,14 +553,8 @@ def offset_outline(poly, d):
 
 
 def roof_z(x, y):
-    """The roof's height at x across the section at y, out to the roof edge."""
-    pts = resample(greenhouse_section(y)[2:], 16)
-    x = min(abs(x), pts[0][0])
-    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-        if x1 <= x <= x0:
-            f = (x0 - x) / (x0 - x1) if x0 > x1 else 0.0
-            return z0 + (z1 - z0) * f
-    return pts[-1][1]
+    """The roof's height at x across the section at y."""
+    return top_z(min(abs(x), ROOF_EDGE(y)), y)
 
 
 def side_x(y, z):
@@ -541,7 +652,8 @@ def cut_windows(green, shapes):
         right, up = Vector((0, sx, 0)), Vector((0, 0, 1))
         for name in ("front", "rear", "quarter"):
             pts = [Vector((sx * y, z)) for y, z in shapes[name]]
-            prism_cut(green, pts, c, d, right, up, 0.6, 1.75)
+            # Only through the side: stop short of the windscreen and the roof inboard of the glass.
+            prism_cut(green, pts, c, d, right, up, 0.6, 1.4)
 
 
 def paint_greenhouse(o):
@@ -704,7 +816,7 @@ def rocker(body):
 def cut_arches(body, coll):
     """Wheel arches: a cylinder through each side of each axle, its inside left as the well."""
     for x, y, z in wheel_centres():
-        bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=0.348, depth=0.5, location=(math.copysign(0.82, x), y, z + 0.012), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=0.372, depth=0.5, location=(math.copysign(0.82, x), y, z + 0.012), rotation=(0, math.pi / 2, 0))
         cutter = bpy.context.active_object
         cutter.data.materials.append(mat("carTrim"))
         b = body.modifiers.new("arch", "BOOLEAN")
@@ -1183,8 +1295,8 @@ def lamps(proj, body, coll):
 
 # The tail lamp (corner-plane u, z, u running inboard from the rear corner): an L, its
 # long arm across the hatch toward the badge, its short leg down the wing's corner.
-TAIL_LAMP = [(0.36, 1.012), (0.36, 0.952), (0.05, 0.942), (-0.10, 0.93), (-0.12, 0.84), (-0.20, 0.835), (-0.26, 0.88), (-0.27, 0.985), (-0.2, 1.01), (0.05, 1.018)]
-TAIL_LIT = [(0.33, 0.998), (0.33, 0.985), (0.03, 0.975), (-0.17, 0.97), (-0.19, 0.86), (-0.205, 0.865), (-0.21, 0.99), (0.03, 0.996)]
+TAIL_LAMP = [(0.36, 0.982), (0.36, 0.922), (0.05, 0.912), (-0.10, 0.90), (-0.12, 0.83), (-0.20, 0.825), (-0.26, 0.86), (-0.27, 0.958), (-0.2, 0.98), (0.05, 0.988)]
+TAIL_LIT = [(0.33, 0.968), (0.33, 0.955), (0.03, 0.945), (-0.17, 0.94), (-0.19, 0.85), (-0.205, 0.855), (-0.21, 0.96), (0.03, 0.966)]
 
 
 def rear_lamps(proj, coll):
@@ -1200,14 +1312,22 @@ def rear_lamps(proj, coll):
 def rear_details(proj, coll):
     behind = (0, 1, 0)
     centre = (0, -3.0, 0)
-    decal("plate-rear", [(-0.186, 0.80), (0.186, 0.80), (0.186, 0.69), (-0.186, 0.69)], centre, behind, proj, "plateYellow", coll, offset=0.008, grid=0.04)
-    decal("plate-recess", [(-0.22, 0.825), (0.22, 0.825), (0.22, 0.67), (-0.22, 0.67)], centre, behind, proj, "carTrim", coll, offset=0.002, grid=0.04)
-    ring = ellipse_pts(0, 0.93, 0.06, 0.044, 32)
-    decal("badge-rear", ring, centre, behind, proj, "carChrome", coll, offset=0.005, grid=0.012, holes=[ellipse_pts(0, 0.93, 0.05, 0.036, 32)])
+    decal("plate-rear", [(-0.186, 0.855), (0.186, 0.855), (0.186, 0.745), (-0.186, 0.745)], centre, behind, proj, "plateYellow", coll, offset=0.008, grid=0.04)
+    decal("plate-recess", [(-0.22, 0.875), (0.22, 0.875), (0.22, 0.725), (-0.22, 0.725)], centre, behind, proj, "carTrim", coll, offset=0.002, grid=0.04)
+    ring = ellipse_pts(0, 0.95, 0.06, 0.044, 32)
+    decal("badge-rear", ring, centre, behind, proj, "carChrome", coll, offset=0.005, grid=0.012, holes=[ellipse_pts(0, 0.95, 0.05, 0.036, 32)])
     # The bumper's black lower section, with a red reflector at each end.
-    decal("diffuser", mirrored([(0.0, 0.43), (0.55, 0.43), (0.66, 0.40), (0.72, 0.33), (0.70, 0.26), (0.0, 0.26)]), centre, behind, proj, "carTrim", coll, offset=0.003, grid=0.04)
+    decal("diffuser", mirrored([(0.0, 0.40), (0.55, 0.40), (0.64, 0.385), (0.70, 0.35), (0.68, 0.30), (0.0, 0.30)]), centre, behind, proj, "carTrim", coll, offset=0.003, grid=0.04)
     for sx in (1, -1):
-        decal(f"reflector-{'r' if sx > 0 else 'l'}", [(sx * x, z) for x, z in ((0.60, 0.38), (0.69, 0.375), (0.70, 0.355), (0.60, 0.36))], centre, behind, proj, "carTail", coll, offset=0.005, grid=0.01)
+        decal(f"reflector-{'r' if sx > 0 else 'l'}", [(sx * x, z) for x, z in ((0.62, 0.445), (0.72, 0.44), (0.725, 0.418), (0.62, 0.422))], centre, behind, proj, "carTail", coll, offset=0.005, grid=0.01)
+
+
+# The lamps' sweeps along the wings, in side view (y, z), from the blueprint: the
+# headlamp running back over the front wheel to a point, the tail lamp forward along the shoulder.
+HEAD_SIDE = [(1.99, 0.742), (1.80, 0.758), (1.66, 0.774), (1.575, 0.796), (1.68, 0.80), (1.84, 0.80), (1.99, 0.796)]
+HEAD_SIDE_DRL = [(1.99, 0.748), (1.80, 0.762), (1.66, 0.778), (1.655, 0.786), (1.80, 0.771), (1.99, 0.758)]
+TAIL_SIDE = [(-1.55, 0.948), (-1.84, 0.95), (-1.84, 0.85), (-1.62, 0.905)]
+TAIL_SIDE_LIT = [(-1.60, 0.938), (-1.84, 0.938), (-1.84, 0.926), (-1.62, 0.928)]
 
 
 def side_details(proj, coll):
@@ -1216,12 +1336,17 @@ def side_details(proj, coll):
         d = (-sx, 0, 0)
         c = (sx * 2.0, 0, 0)
         k = sx  # the plane's right vector runs forward on the right side, back on the left
+        side = lambda pts: [(k * y, z) for y, z in pts]
+        decal(f"headlight-side-{tag}", side(HEAD_SIDE), c, d, proj, "carGrille", coll, offset=0.004, grid=0.015)
+        decal(f"drl-side-{tag}", side(HEAD_SIDE_DRL), c, d, proj, "carDrl", coll, offset=0.006, grid=0.008)
+        decal(f"tail-side-{tag}", side(TAIL_SIDE), c, d, proj, "carTail", coll, offset=0.004, grid=0.015)
+        decal(f"tail-side-lit-{tag}", side(TAIL_SIDE_LIT), c, d, proj, "carTailLit", coll, offset=0.006, grid=0.008)
         for name, y, z in (("handle-front", -0.12, 0.935), ("handle-rear", -0.86, 0.965)):
             pts = [(k * (y + dy), z + dz) for dy, dz in ((-0.065, -0.014), (0.065, -0.014), (0.07, 0.0), (0.065, 0.014), (-0.065, 0.014), (-0.07, 0.0))]
             decal(f"{name}-{tag}", pts, c, d, proj, "carPaint", coll, offset=0.01, depth=0.008, grid=0.02)
 
 
-MIRROR_AT = (0.955, 0.665, 1.075)  # housing centre (right side), on the window's front corner
+MIRROR_AT = (0.93, 0.635, 1.02)  # housing centre (right side), on the window's front corner
 
 
 def mirror(sx, coll):
@@ -1402,7 +1527,9 @@ def driver_door(lower, green, coll):
         return c.x > 0.45 and DOOR_REAR < c.y < DOOR_FRONT and 0.27 < c.z <= TOP(c.y) + 0.005
 
     def in_door_glass(c):
-        return c.x > 0.4 and DOOR_REAR < c.y < SIDE_GLASS_FRONT[0] + 0.1 and c.z > TOP(c.y) - 0.005 and c.z < ROOF(c.y) - 0.04
+        # The greenhouse's side only (outboard of the roof edge, below the rail), never the windscreen.
+        edge = ROOF_EDGE(c.y)
+        return c.x > edge + 0.003 and DOOR_REAR < c.y < SIDE_GLASS_FRONT[0] + 0.1 and c.z > TOP(c.y) - 0.005 and c.z < top_z(edge, c.y) - 0.02
 
     skin = split_faces(lower, in_door_lower, "door-skin", coll)
     glass = split_faces(green, in_door_glass, "door-glass", coll)
@@ -1422,10 +1549,10 @@ def interior(coll):
     bm = bmesh.new()
     box = bmesh.ops.create_cube(bm, size=1.0)
     for v in box["verts"]:
-        v.co = Vector((v.co.x * 1.4, -0.51 + v.co.y * 1.7, 0.78 + v.co.z * 0.92))
+        v.co = Vector((v.co.x * 1.2, -0.51 + v.co.y * 1.7, 0.78 + v.co.z * 0.9))
     bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y > 0.29 or f.calc_center_median().x > 0.6], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y > 0.29 or f.calc_center_median().x > 0.55], context="FACES")
     me = bpy.data.meshes.new("interior-shell")
     bm.to_mesh(me)
     bm.free()
@@ -1474,12 +1601,14 @@ def dash(coll):
     ys = [0.54 + 0.05 * i for i in range(int((WS_BASE - 0.02 - 0.54) / 0.05) + 1)]
     half, low = 0.72, 0.58
 
-    def top(y):
-        return min(1.0, ROOF(y) - 0.035)
+    def top(x, y):
+        # Under the windscreen, which wraps down toward its sides.
+        return max(low + 0.05, min(1.0, top_z(x, y) - 0.04, bonnet_z(min(abs(x), 0.7), y) + 0.05 if y > WS_BASE else 9))
 
-    rows = [[bm.verts.new((sx * half, y, z)) for sx, z in ((-1, low), (-1, top(y)), (1, top(y)), (1, low))] for y in ys]
+    xs = [half * (2 * k / 12 - 1) for k in range(13)]
+    rows = [[bm.verts.new((-half, y, low))] + [bm.verts.new((x, y, top(x, y))) for x in xs] + [bm.verts.new((half, y, low))] for y in ys]
     for a, b in itertools.pairwise(rows):
-        for i in range(3):
+        for i in range(len(xs) + 1):
             bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     bm.faces.new(rows[0])
     bm.faces.new(list(reversed(rows[-1])))
@@ -1539,12 +1668,11 @@ def main():
 
     ys = dense_stations(TAIL, NOSE, 0.03, fine=((TAIL, TAIL + 0.1), (NOSE - 0.12, NOSE)))
     lower = loft("body-lower", ys, lower_section, True, True, "carPaint", coll)
-    lean_nose(lower)
     smooth(lower)
     cut_arches(lower, coll)
     smooth(lower)
     rocker(lower)
-    ys = sorted(set(dense_stations(RW_BASE, WS_BASE, 0.025, fine=((RW_BASE, RW_BASE + 0.05), (WS_BASE - 0.05, WS_BASE))) + GREENHOUSE_BREAKS))
+    ys = sorted(set(dense_stations(RW_BASE, WS_CENTRE - 0.004, 0.025, fine=((RW_BASE, RW_BASE + 0.05), (WS_CENTRE - 0.06, WS_CENTRE - 0.004))) + GREENHOUSE_BREAKS + [WS_BASE]))
     green = loft("body-greenhouse", ys, greenhouse_section, False, False, "carPaint", coll, ["carPaint", "carGlass", "carTrim"], samples=24)
     smooth(green)
     paint_greenhouse(green)
