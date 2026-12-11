@@ -18,8 +18,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '@nanostores/react';
 import { useMemo } from 'react';
 import { Matrix4, PerspectiveCamera, Vector2, Vector3, type WebGPURenderer } from 'three/webgpu';
-import { frameAt, pointAt } from '../road/centreline';
-import { drive } from '../sim';
+import type { Frame } from '../road/centreline';
+import { drive, roadFrame } from '../sim';
 import { introHidesRoad } from '../intro/state';
 import { $renderInfo, type Tier } from '../state';
 import { tune } from '../tunables';
@@ -34,6 +34,7 @@ const RESOLUTION: Record<Tier, number> = {
 };
 const FLIP_X = new Matrix4().makeScale(-1, 1, 1);
 
+const rf: Frame = { p: new Vector3(), t: new Vector3(), r: new Vector3(), u: new Vector3() };
 const near = new Vector3();
 const far = new Vector3();
 const forward = new Vector3();
@@ -83,10 +84,10 @@ export function WetRoad() {
     if (t.wetness <= 0 || t.reflection <= 0 || introHidesRoad()) return;
 
     // The mirror plane, in world space, then into eye space (where the scene lives).
-    pointAt(drive.s, 0, 0, near);
-    pointAt(drive.s + REFLECT_AHEAD, 0, 0, far);
+    near.copy(roadFrame(0, rf).p);
+    far.copy(roadFrame(REFLECT_AHEAD, rf).p);
     forward.subVectors(far, near).normalize();
-    right.copy(frameAt(drive.s + REFLECT_AHEAD / 2).r);
+    right.copy(roadFrame(REFLECT_AHEAD / 2, rf).r);
     up.crossVectors(right, forward).normalize();
     plane.p.copy(far).applyMatrix4(drive.worldToEye);
     plane.n.copy(up).transformDirection(drive.worldToEye);

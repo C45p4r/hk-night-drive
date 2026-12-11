@@ -47,6 +47,10 @@ export const DEFAULTS = {
     followLagS: 0.35,
     /** Extra yaw toward the new lane during a lane change, in degrees. */
     laneLookDeg: 1.6,
+    /** The driver's head: how much it sways with the car's acceleration and drifts on its own (0 off). */
+    head: 1,
+    /** The suspension's slow heave over the deck, in millimetres. */
+    heaveMm: 3,
   },
   drive: {
     /** Autopilot cruising speed. The Island Eastern Corridor is signed 70 km/h. */
@@ -56,8 +60,14 @@ export const DEFAULTS = {
     /** Acceleration and braking in m/s². */
     accel: 1.6,
     brake: 3,
-    /** Seconds to move one lane across. */
-    laneChangeS: 2.2,
+    /** Autopilot's speed wanders this far either side of its set speed (km/h), slowly. */
+    autopilotDriftKmh: 5,
+    /** How quickly the car slows off the pedals (1 is a real car's rolling resistance and drag). */
+    coast: 1,
+    /** Seconds the indicator flashes before the car starts to move across (about three flashes). */
+    signalLeadS: 1.6,
+    /** Seconds to move one lane across (3.4 s at 70 km/h is a calm 1.6 m/s² peak). */
+    laneChangeS: 3.4,
     /** Seconds without input before autopilot takes over again. */
     autopilotResumeS: 15,
     /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by when pulling over. */
@@ -178,6 +188,8 @@ export const RANGES: {
     vibrationMm: [0, 1, 0.05],
     thumpMm: [0, 15, 0.5],
     followLagS: [0.05, 1.5, 0.01],
+    head: [0, 3, 0.05],
+    heaveMm: [0, 12, 0.5],
     laneLookDeg: [0, 5, 0.1],
   },
   drive: {
@@ -186,7 +198,10 @@ export const RANGES: {
     maxKmh: [60, 140, 1],
     accel: [0.5, 4, 0.1],
     brake: [1, 8, 0.1],
-    laneChangeS: [1, 4, 0.1],
+    autopilotDriftKmh: [0, 10, 0.5],
+    coast: [0, 3, 0.05],
+    signalLeadS: [0, 3, 0.05],
+    laneChangeS: [1, 6, 0.1],
     autopilotResumeS: [3, 60, 1],
     parkDecel: [1.5, 5, 0.1],
   },

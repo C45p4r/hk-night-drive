@@ -103,7 +103,7 @@ The brief's phase 5. Same rules as before: build on `develop` in small commits p
 
 ### Milestone 6: the film moments
 
-Status (2026-12-10): checkpoint 1 (Reduce motion, the shot system, the three road shots, golden frames 6–8) is on `develop`, waiting for Caspar's review. Next: checkpoint 2, the smear.
+Status (2026-12-10): checkpoint 1 (Reduce motion, the shot system, the three road shots, golden frames 6–8) is live, merged by Caspar's call with the wide-screen lens cap (`wideMaxHfov`). Next: checkpoint 2, the smear.
 
 The brief's *Cinematic direction*: the few exterior shots that punctuate the big moments, the step-printed smear in transitions, and the Reduce motion setting that turns them off. Same rules as M5: small commits on `develop`, stop for Caspar's review at each checkpoint.
 
@@ -121,6 +121,37 @@ The brief's *Cinematic direction*: the few exterior shots that punctuate the big
 - No frame drop below the tier's budget at a shot cut; no console errors.
 - The M5 checks still pass (axe, budgets, golden frames, frame 3 on T_12831).
 
+### Milestone 7: off the Corridor
+
+Status (2026-12-11): checkpoint 1 done (routes in `docs/refs/README.md`, *M7 checkpoint 1*). Caspar chose all three destinations: A Tin Hau Car Park, B City Garden (North Point), C Lai Tak Tsuen (Tai Hang, the route back through the real Tai Hang Road roundabout). Checkpoint 2 (the road graph: routes as data, the car following them, bare streets, the destination picker) is on `develop` for review. Next: checkpoint 3, city streets. Caspar asked for it: you can't park beside a highway, so the car should be able to leave by a real exit, drive into the city to a real car park, and come back to the Corridor by a roundabout.
+
+**Rule changes this needs (proposed; Caspar confirms before checkpoint 2):**
+- Non-negotiable 4 becomes: the Corridor is still where every drive starts and where autopilot lives. Autopilot keeps to lane 2 and never takes an exit **on its own**; the visitor can choose a destination, and then it takes that exit.
+- Non-negotiable 5 stands: every street, junction, car park and roundabout is a real one, from map data (OpenStreetMap, ODbL, credited) and the TD's own lists. If no real roundabout sits on the way back from a destination, the drive uses the real junctions that lead back instead, and says so; nothing is invented to get one.
+- The lay-by stays, as the quick pull-over on the Corridor.
+
+**Questions to settle first (checkpoint 1's research):**
+- Which westbound exits lead where today. Sources disagree on 6/6A/6B since the Central–Wan Chai Bypass opened (Wikipedia's IEC and Route 4 tables, OSM, the Fandom wiki). Read the current OSM ways and the TD's CWB pages, and check against recent street-level photos.
+- Which real car parks to drive to. Candidates: Tin Hau Car Park (1 King's Road; TD-managed, 428 car spaces), North Point Government Offices (333 Java Road), the Hing Fat Street public car park. Each needs its entrance road and a route back to the Corridor eastbound-then-westbound or by an on-slip.
+- Where a real roundabout is on any of those routes back, if at all.
+
+**Checkpoints:**
+1. **Routes, on paper.** Two or three destinations, each with its real route from the exit to the car park entrance and back to a westbound on-slip: street names, lane counts, turns, signals, the TD signs met on the way (blue and white, not green), and the roundabout if there is one. Written up in `docs/refs/README.md` with sources. Stop for Caspar to pick the destinations.
+2. **A road graph.** The 1-D treadmill becomes the mainline of a small graph: the Corridor loop stays as is, and each exit's slip road leads into a hand-built street segment (a spline per street, joined at junctions), streamed in tiles like today. The sim keeps `s` along the current edge plus which edge it's on; autopilot follows a route over edges. Choosing a destination: the nav screen (the centre screen already has a map) and a key, keyboard and screen-reader reachable.
+3. **City streets.** Street level, not elevated: kerbs, footpaths (empty: no pedestrians, ever), railings, traffic signals with real phases, bus stops without people, shopfronts and signs from the existing city kit at street scale. Signals stop the car; traffic follows the graph too, still five models.
+4. **The car park.** Entering a real car park (barrier, ticket from the visor's ticket prop, ramp), parking in a bay (P, the gear to P, power off), and leaving: the same car park intro scene reused where it fits.
+5. **Back to the Corridor.** The route back through the real junctions (and the roundabout if real) to an on-slip, merging into lane 1 and over to lane 2, where autopilot carries on.
+6. **Hand over.** Golden frames at seed 1997 of an exit, a street, a signal stop, the car park and the merge back; the M5 and M6 checks still passing; budgets (the city streets will be their own lazy chunk).
+
+**Acceptance checks**
+- Every street, junction, sign and car park on a route is real and sourced; nothing is invented.
+- Autopilot never leaves the Corridor unless a destination was chosen.
+- Nothing human anywhere: empty footpaths, empty bus stops, tinted glass.
+- 60 fps on desktop at High, 30+ on a mid-range phone; the start-driving chunk stays under 400 KB gzip.
+- The M5 and M6 checks still pass.
+
+**Out of scope for M7:** free driving on any street (only the chosen routes exist), reversing, parallel parking on the street.
+
 ## Code layout
 
 ```
@@ -130,6 +161,7 @@ src/drive/               React island for the 3D drive
   cabin/                 Blender cabin model, cluster texture, materials, trace
   cockpit/               working controls, centre screen, phone
   road/                  spline treadmill tiles, layout, lamps, dressing
+  routes/                M7 trips off the Corridor: OSM route data, street lines, street tiles, trip state
   signs/                 TD-standard gantry panels (canvas-text textures)
   city/                  procedural city, skyline, signs
   look/                  wet road, drizzle and wipers, spill, post, lighting

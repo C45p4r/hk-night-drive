@@ -45,6 +45,12 @@ export const car = {
   /** Set off again as soon as the car is ready (a page closed while it was off). */
   pendingRejoin: false,
   mode: 'NORMAL' as DriveMode,
+  /**
+   * The shift lever's gear while driving (P is the P switch, shown while parked): D, B
+   * (engine braking: the car slows harder off the pedals), N (no drive) or R (only
+   * from a standstill, and there's nowhere to reverse to).
+   */
+  gear: 'D' as 'R' | 'N' | 'D' | 'B',
   ev: false,
   trcOff: false,
   hazard: false,
@@ -74,6 +80,12 @@ export const car = {
   },
   /** The rear-view mirror's auto-dimming (its button has a green lamp). */
   autoDim: true,
+  /** The driver's door mirror's aim from where it was set (degrees: + right, + up), set with the mirror switch. */
+  mirror: { yaw: 0, pitch: 0 },
+  /** Windows open (front right is the driver's): the cabin hears more of the road. Window lock stops the others. */
+  windows: { 'front-right': false, 'front-left': false, 'rear-right': false, 'rear-left': false } as Record<string, boolean>,
+  windowLock: false,
+  locked: false,
   /** The wiper stalk asks for one mist wipe (Drizzle.tsx clears it). */
   wipeNow: false,
   /** The flasher's clock (s), kept by the drive; golden frames hold it. */

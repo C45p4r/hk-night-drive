@@ -2,6 +2,7 @@
  * A frame-time recorder for the golden-frame tests and performance checks, exposed
  * as `window.__drive` everywhere except the production site.
  */
+import { trip } from '../routes/trip';
 import { traffic } from '../traffic/state';
 import { car } from '../car';
 import { $drive, $renderInfo } from '../state';
@@ -70,6 +71,8 @@ declare global {
       traffic?: unknown;
       /** Places a vehicle `ahead` metres from the car in `lane` (set by the traffic chunk once it's live). */
       spawnVehicle?: (model: string, lane: number, ahead: number, police?: boolean, colour?: string) => void;
+      /** The trip off the Corridor (routes/trip.ts), live. */
+      trip: typeof trip;
     };
   }
 }
@@ -89,6 +92,7 @@ export function installProbe() {
       lookHold.at = seconds;
     },
     traffic,
+    trip,
     spill: () => spill.position.map((p, i) => ({ p: p.value.toArray(), c: spill.color[i].value.toArray() })),
   };
 }

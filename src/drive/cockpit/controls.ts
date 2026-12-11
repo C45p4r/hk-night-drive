@@ -4,11 +4,14 @@
  * the Remote Touch), or on the scroll wheel (the audio knobs); `label` is the hover
  * tooltip.
  *
- * The car's jobs in the drive: the hazard pulls over, the P switch parks, D sets off,
+ * The car's jobs in the drive: the hazard pulls over, the P switch parks, the shift
+ * lever works its real gate (R, N, D, B; D or B set off), the mirror switch aims the
+ * door mirror, the window switches open the cabin to the road's noise,
  * POWER turns the car off and on (only while parked), the drive-mode dial sets the
  * pace and the cluster colour, temperature sets the rain and the fan the wipers, and
  * the centre screen pulls over or opens About this drive.
  */
+import { announceDestination, cycleDestination } from '../routes/trip';
 import { type Airflow, AIRFLOWS, car, notify, startCar, STATIONS, stopCar, TEMP_MAX, TEMP_MIN, VOLUME_MAX } from '../car';
 import { introHooks } from '../intro/state';
 import { changeLane, drive, pullOver, rejoin, touch } from '../sim';
@@ -18,6 +21,7 @@ import { previousTrack, stepTrack } from '../audio/playlist';
 import { nav, type Target } from './navScreen';
 import { phoneAction } from './phone';
 import { audioNotice } from './screens';
+import { dragWheel, grabWheel, releaseWheel } from './steering';
 
 export type Press = {
   /** Where the press landed across the part, −1 (left edge) … 1 (right edge), and −1 (bottom) … 1 (top), on screen. */
@@ -30,8 +34,8 @@ export type Press = {
 export type Control = {
   label: string | (() => string);
   press?: (p: Press) => void;
-  /** Held controls: `down` on press, `move` with the pointer's travel (CSS px), `up` on release. */
-  hold?: { down: (p: Press) => void; move?: (dx: number, dy: number) => void; up: (moved: boolean) => void };
+  /** Held controls: `down` on press, `move` with the pointer's travel (CSS px), `up` on release with the whole push. */
+  hold?: { down: (p: Press) => void; move?: (dx: number, dy: number) => void; up: (moved: boolean, dx: number, dy: number) => void };
   wheel?: (step: -1 | 1) => void;
   /** Pressing doesn't move the part (displays, the phone mount). */
   still?: boolean;
@@ -53,11 +57,73 @@ function open(target: Target | null) {
   if (target.kind === 'layby') {
     if (on() && !parked()) pullOver();
   } else if (target.kind === 'about') $about.set(true);
+  else if (target.kind === 'destination' && on()) {
+    if (cycleDestination() === false) notify('ON THE WAY · CHANGE BACK ON THE CORRIDOR', 2.5);
+    else announceDestination(notify);
+  }
 }
 
 /** Sets off from the lay-by. */
 function setOff() {
   if (parked()) rejoin();
+}
+
+export type Gate = 'R' | 'N' | 'D' | 'B' | null;
+
+/**
+ * Where a push of the CT200h's lever goes, from its home position (screen px, y down):
+ * left and up is R, left is N, left and down is D, straight down is B. Too short a
+ * push is a click (null).
+ */
+export function gateOf(dx: number, dy: number): Gate {
+  if (Math.hypot(dx, dy) < 14) return null;
+  const left = dx < -10;
+  if (!left) return dy > 10 ? 'B' : dy < -10 ? 'R' : null;
+  if (dy < -Math.abs(dx) * 0.4) return 'R';
+  if (dy > Math.abs(dx) * 0.4) return 'D';
+  return 'N';
+}
+
+/** The lever's gear, where it applies. A momentary lever: it springs back home after each push. */
+function shift(gate: Exclude<Gate, null>) {
+  if (gate === 'D' && introHooks.shift?.()) return;
+  if (!on()) {
+    notify(car.power === 'off' ? 'PRESS POWER FIRST' : 'NOT READY');
+    return;
+  }
+  if (gate === 'R') {
+    notify(drive.v > 0.5 ? 'STOP TO SELECT R' : 'NO REVERSING IN THE LAY-BY');
+    return;
+  }
+  if (gate === 'N') {
+    if (parked()) return notify('N');
+    car.gear = 'N';
+    touch();
+    notify('N: NO DRIVE, COASTING');
+    return;
+  }
+  car.gear = gate;
+  if (parked()) setOff();
+  else notify(gate === 'B' ? 'B: ENGINE BRAKING' : 'D');
+}
+
+/** The mirror switch: nudges the driver's door mirror toward the edge pressed. */
+function aimMirror(p: Press) {
+  if (car.power === 'off') return;
+  const m = car.mirror;
+  const step = 1.2;
+  const clamp = (x: number) => Math.max(-8, Math.min(8, x));
+  if (Math.abs(p.across) > Math.abs(p.up)) m.yaw = clamp(m.yaw + Math.sign(p.across) * step);
+  else m.pitch = clamp(m.pitch + Math.sign(p.up) * step);
+}
+
+/** A window switch: down or up (the driver's opens any; the lock stops the rest). */
+function window(which: string) {
+  if (car.power === 'off') return notify('WINDOWS NEED POWER', 1.6);
+  if (which !== 'front-right' && car.windowLock) return notify('WINDOW LOCK ON', 1.6);
+  car.windows[which] = !car.windows[which];
+  const name = which === 'front-right' ? 'WINDOW' : `${which.replace('-', ' ').toUpperCase()} WINDOW`;
+  notify(`${name} ${car.windows[which] ? 'DOWN' : 'UP'}`, 1.6);
 }
 
 function mode(m: DriveMode) {
@@ -299,9 +365,17 @@ export const CONTROLS: Record<string, Control> = {
 
   // Console.
   'shift-lever': {
-    label: () => (parked() ? 'D: set off' : 'Shift lever'),
-    press: () => {
-      if (!introHooks.shift?.()) setOff();
+    label: () =>
+      parked()
+        ? 'Shift lever: click or push left and down for D to set off'
+        : 'Shift lever: push left and up R, left N, left and down D, straight down B',
+    hold: {
+      down: () => {},
+      // A click is D; a push goes where the gate takes it.
+      up: (moved, dx, dy) => {
+        const gate = moved ? gateOf(dx, dy) : 'D';
+        if (gate) shift(gate);
+      },
     },
   },
   'p-switch': {
@@ -364,6 +438,17 @@ export const CONTROLS: Record<string, Control> = {
   },
 
   // Wheel and column.
+  wheel: {
+    label: 'Steering wheel: drag to turn; turn it well over to change lane',
+    still: true,
+    hold: {
+      down: () => {
+        if (on()) grabWheel();
+      },
+      move: (dx) => dragWheel(dx),
+      up: () => releaseWheel(),
+    },
+  },
   'wheel-audio-pad': {
     label: 'Audio: up and down for volume, left and right to skip',
     press: (p) => {
@@ -405,18 +490,30 @@ export const CONTROLS: Record<string, Control> = {
       car.autoDim = !car.autoDim;
     },
   },
-  'door-lock': button('Door lock'),
+  'door-lock': {
+    label: () => (car.locked ? 'Door lock: unlock' : 'Door lock: lock'),
+    press: () => {
+      car.locked = !car.locked;
+      notify(car.locked ? 'DOORS LOCKED' : 'DOORS UNLOCKED', 1.6);
+    },
+  },
   'door-handle': { label: 'Door handle', press: () => notify('DOOR STAYS SHUT', 1.6) },
-  'window-front-right': button('Window'),
-  'window-front-left': button('Window'),
-  'window-rear-right': button('Window'),
-  'window-rear-left': button('Window'),
-  'window-lock': button('Window lock'),
-  'memory-1': button('Seat memory 1'),
-  'memory-2': button('Seat memory 2'),
-  'memory-3': button('Seat memory 3'),
-  'memory-set': button('Seat memory SET'),
-  'mirror-knob': button('Mirror adjust'),
+  'window-front-right': { label: () => (car.windows['front-right'] ? 'Window up' : 'Window down: hear the road'), press: () => window('front-right') },
+  'window-front-left': { label: 'Passenger window', press: () => window('front-left') },
+  'window-rear-right': { label: 'Rear right window', press: () => window('rear-right') },
+  'window-rear-left': { label: 'Rear left window', press: () => window('rear-left') },
+  'window-lock': {
+    label: () => (car.windowLock ? 'Window lock: off' : 'Window lock: on'),
+    press: () => {
+      car.windowLock = !car.windowLock;
+      notify(car.windowLock ? 'WINDOW LOCK ON' : 'WINDOW LOCK OFF', 1.6);
+    },
+  },
+  'memory-1': { label: 'Seat memory 1', press: () => notify('SEAT POSITION 1', 1.6) },
+  'memory-2': { label: 'Seat memory 2', press: () => notify('SEAT POSITION 2', 1.6) },
+  'memory-3': { label: 'Seat memory 3', press: () => notify('SEAT POSITION 3', 1.6) },
+  'memory-set': { label: 'Seat memory SET', press: () => notify('PRESS 1, 2 OR 3 TO SAVE', 1.8) },
+  'mirror-knob': { label: 'Door mirror adjust: press an edge to aim the mirror that way', press: (p) => aimMirror(p) },
   'switch-left': button('Switch'),
   'switch-p-auto': button('Switch'),
 };
@@ -435,7 +532,7 @@ export function pressControl(name: string, p: Press = { across: 0, up: 0 }): boo
   if (c.press) c.press(p);
   else if (c.hold) {
     c.hold.down(p);
-    c.hold.up(false);
+    c.hold.up(false, 0, 0);
   }
   return true;
 }

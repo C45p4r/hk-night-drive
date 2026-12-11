@@ -65,7 +65,7 @@ import {
   walkCurve,
   WHEELBASE,
 } from './paths';
-import { $intro, $introCaption, $introReady, $introSoundChoice, finishIntro, introHooks, introLook, type IntroStep } from './state';
+import { $intro, $introCaption, $introReady, $introSoundChoice, finishIntro, introHooks, introLook, introMirror, type IntroStep } from './state';
 
 // ---------------------------------------------------------------------------
 // Loading: the car's body and the car park, once.
@@ -282,6 +282,7 @@ export default function Intro() {
         parts.mirror.position.copy(parts.mirrorBase.position);
         parts.mirror.quaternion.copy(parts.mirrorBase.quaternion);
       }
+      introMirror.yaw = introMirror.pitch = 0;
       cameraOverride.active = false;
       Object.assign(cameraMotion, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 });
       Object.assign(introLook, { exposure: 1, ambient: 1, fill: 1 });
@@ -605,6 +606,8 @@ export default function Intro() {
       const { position, quaternion, pivot } = parts.mirrorBase;
       sc.q.setFromEuler(sc.euler.set(f.mirror.pitch, f.mirror.yaw, 0, 'YXZ'));
       parts.mirror.quaternion.copy(sc.q).multiply(quaternion);
+      introMirror.yaw = f.mirror.yaw;
+      introMirror.pitch = f.mirror.pitch;
       parts.mirror.position.copy(position).sub(pivot).applyQuaternion(sc.q).add(pivot);
     }
     if (step === 'start') {

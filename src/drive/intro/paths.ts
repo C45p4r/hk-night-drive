@@ -13,7 +13,7 @@
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** The driver's eye in car space (three.js axes: +Y up, −Z forward), right-hand drive. */
-export const EYE_IN_CAR = new Vector3(0.37, 1.1, 0.44);
+export const EYE_IN_CAR = new Vector3(0.37, 1.1, 0.2);
 /** The CT200h's wheelbase (m). */
 export const WHEELBASE = 2.6;
 /** Eye height when walking (m). */
@@ -160,8 +160,8 @@ export const walkCurve = new CatmullRomCurve3(
     new Vector3(-0.95, WALK_EYE, -3.25),
     new Vector3(0.6, WALK_EYE, -3.2),
     new Vector3(1.65, WALK_EYE, -2.15),
-    new Vector3(1.8, WALK_EYE, -0.6),
-    new Vector3(1.62, WALK_EYE, 0.9),
+    new Vector3(1.8, WALK_EYE, -0.84),
+    new Vector3(1.62, WALK_EYE, 0.66),
   ],
   false,
   'centripetal',
@@ -172,22 +172,22 @@ export const WALK_LOOK: [number, Vector3][] = [
   [0, new Vector3(0, 0.62, -0.9)],
   [0.32, new Vector3(0.1, 0.55, -1.6)],
   [0.55, new Vector3(1.0, 0.75, -1.8)],
-  [0.78, new Vector3(1.05, 0.9, -0.2)],
-  [1, new Vector3(0.88, 0.95, -0.1)],
+  [0.78, new Vector3(1.05, 0.9, -0.44)],
+  [1, new Vector3(0.88, 0.95, -0.34)],
 ];
 
 /** From beside the open door, down into the seat (the eye's own spot last). */
 export const sitCurve = new CatmullRomCurve3(
-  [new Vector3(1.62, WALK_EYE, 0.9), new Vector3(1.38, 1.46, 0.36), new Vector3(0.98, 1.22, 0.24), new Vector3(0.62, 1.12, 0.38), EYE_IN_CAR.clone()],
+  [new Vector3(1.62, WALK_EYE, 0.66), new Vector3(1.38, 1.46, 0.12), new Vector3(0.98, 1.22, 0.0), new Vector3(0.62, 1.12, 0.14), EYE_IN_CAR.clone()],
   false,
   'centripetal',
 );
 
 /** Where the eye looks while sitting in (0 … 1), before it settles on the road ahead. */
 export const SIT_LOOK: [number, Vector3][] = [
-  [0, new Vector3(0.88, 0.95, -0.1)],
-  [0.45, new Vector3(0.55, 0.85, -0.6)],
-  [0.8, new Vector3(0.37, 0.95, -1.4)],
+  [0, new Vector3(0.88, 0.95, -0.34)],
+  [0.45, new Vector3(0.55, 0.85, -0.84)],
+  [0.8, new Vector3(0.37, 0.95, -1.64)],
 ];
 
 /** Interpolates a look target along a list of (t, point). */

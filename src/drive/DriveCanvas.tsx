@@ -18,6 +18,7 @@ import { Post } from './look/Post';
 import { Spill } from './look/Spill';
 import { WetRoad } from './look/WetRoad';
 import { Treadmill } from './road/Treadmill';
+import { RouteStreets } from './routes/RouteStreets';
 import { VisorLinks } from './cabin/VisorLinks';
 import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
@@ -192,6 +193,7 @@ export default function DriveCanvas() {
       <NightLighting />
       <World>
         <Treadmill />
+        <RouteStreets />
         <Suspense fallback={null}>
           <City />
         </Suspense>

@@ -31,7 +31,10 @@ These are starting values from a pinhole fit of the photo, not measurements. Ali
 **Motion:** the camera follows the road spline's pitch, yaw and bank with smoothing. Add these on top:
 - seeded noise micro-vibration under 1 mm;
 - expansion-joint thumps every 32–48 m (random spacing);
-- slight lag on lane changes.
+- slight lag on lane changes;
+- the driver's head as a damped spring lagging the car's acceleration (`motion.head`), the suspension's heave (`motion.heaveMm`) and a little gaze drift (`Driving.tsx`).
+
+**Driving feel** (`sim.ts`): lane changes signal first (`drive.signalLeadS`), then follow a minimum-jerk path that keeps its sideways speed when redirected (`laneChangeS` 3.4 s); off the pedals the car coasts down; autopilot's speed wanders ±`autopilotDriftKmh`.
 
 Under reduced motion, use none of these.
 
@@ -106,6 +109,9 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 - **Lamps:** an LED or ring that lights on its own uses the `led`, `hazard`, `powerRing` or `readout` material slot on its part. The cockpit gives that mesh its own copy (`lamp()` in `cockpit/parts.ts`) and lights it in linear HDR, so it blooms.
 - **Displays:** `screen-face`, `climate-display`, `audio-display` and `phone-screen` keep their UVs (`optimize-cabin.mjs` strips them everywhere else) and get canvas textures with `flipY = false`. Each canvas takes its aspect from the quad's real size.
 - **Never draw a person:** the airflow icon is a seat with arrows, and the phone's wallpaper is abstract.
+- **Steering wheel** (`cockpit/steering.ts`): turns to the angle that drives the path's curvature (`drive.curvature`, from points on the path ahead; 2.6 m wheelbase, 14.4:1), its pads with it; the stalk flicks while the indicator is on. Dragging it turns it, and 35° past the car's own steering asks for a lane change.
+- **Shift lever:** the CT200h's momentary gate (`gateOf` in `cockpit/controls.ts`): left-up R, left N, left-down D, down B; a click is D. `car.gear` feeds the sim (B engine-brakes, N coasts) and the cluster.
+- **Mirrors** (`cockpit/mirrors.ts`): planar reflections cropped to each glass's box on screen, aimed by the mirror law (`AIM`), not by the glass as modelled (that keeps T_12831's angles). The cabin and windscreen are hidden for the pass; the glass paints the rear window frame and empty headrests, and a sliver of the flank. Two road and city tiles stay behind the car for them.
 - **Golden frames:** they wait for `$cockpitReady`. The clock is fixed at 1:30 (`clock.fixed` in `car.ts`) and the flasher is held lit. Frame 2 holds the start-up at 1.2 s.
 
 ## Road (Island Eastern Corridor, westbound)
@@ -116,6 +122,14 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 - **Roadside:** concrete parapets with drainage slots, steel barriers with irregular reflectors, noise barriers (seeded per loop: transparent or solid, some cantilevered, `road/furniture.ts`), planters, CCTV poles and lamp posts. Signs on posts (speed-limit repeaters, chainage plates, journey time indicators) are in `signs/roadside.ts`. No emergency phones and no countdown markers (TPDM 2.3.4.9). Every object gets a base spacing, plus random offset, plus a small chance of being skipped. Never place anything at a fixed interval.
 - **Far layers:** the Central skyline ahead is a slow-parallax panorama. The Kowloon shore is real geometry standing still in the world across the harbour (`city/shore.ts`, 400 m chunks), so it has true parallax.
 - **Traffic** (`traffic/`, its own lazy chunk): five unbadged models (taxi, MPV, EV saloon with a police variant, light van, double-decker), tinted glass, no model twice in a row, at most one bus per loop. Vehicles keep left, overtake on the right and never cross between lane 1 and the mainline. The sim's lane changes check `laneBusy`, and autopilot overtakes slow vehicles. Golden frames get one seeded still vehicle. Tunables: `traffic.density`, `traffic.lamps`.
+
+## Routes off the Corridor (M7)
+
+- **Data:** `routes/data.ts` is generated from OpenStreetMap by `scripts/routes/export_routes.py` (fetch with `fetch_osm.sh` and `fetch_heights.py`; never hand-edit it). Three routes (A Tin Hau Car Park, B City Garden, C Lai Tak Tsuen), each a `there` and a `back` leg: points in metres, street spans (names, lanes, class), signals and crossings, heights relative to the main deck (flat streets at ground, −10 m; hill streets from SRTM, held to 14%).
+- **Street lines** (`routes/street.ts`): each leg is a road like the Corridor's centreline, sampled per metre, junction corners rounded to at most 12 m. The car keeps to the leftmost lane; near the Corridor a leg's deck is held to one lane.
+- **Joining the endless road:** a leg is placed in the world by a matrix (`trip.place`). The there leg starts on the exit lane at `SPLIT.divergeTo` of a loop whose exit matches the route; the back leg ends at `SPLIT.mergeFrom` two loops on. While the car is on a leg, `drive.s` holds still at that Corridor point, so everything placed along the Corridor stays where it was; the Corridor's blocks are hidden. The first and last 30 m of a leg are drawn by the Corridor's slip road (`OVERLAP`).
+- **Rules:** autopilot never leaves without a destination (N key, or the nav screen's Destination row). On a leg: no lane changes or pull-over, 50 km/h in town and 70 on the decks, slowing for corners (2 m/s² sideways). The there leg ends parked at the car park; setting off (Esc, D) takes the back leg.
+- Dev: `window.__drive.trip`, and `trip.ls` can be set to jump along a leg.
 
 ## Hong Kong Transport Department signage
 

@@ -31,6 +31,23 @@ const BOX = [
   [1, 1, 1],
   [-1, 1, 1],
 ] as const;
+/** A unit icosahedron: the base of a foliage blob. */
+const T = (1 + Math.sqrt(5)) / 2;
+const ICO = (
+  [
+    [-1, T, 0], [1, T, 0], [-1, -T, 0], [1, -T, 0],
+    [0, -1, T], [0, 1, T], [0, -1, -T], [0, 1, -T],
+    [T, 0, -1], [T, 0, 1], [-T, 0, -1], [-T, 0, 1],
+  ] as const
+).map(([a, b, c]) => new Vector3(a, b, c).normalize());
+// prettier-ignore
+const ICO_FACES = [
+  [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+  [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+  [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+  [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+] as const;
+
 const BOX_FACES = [
   [0, 3, 2, 1],
   [4, 5, 6, 7],
@@ -39,6 +56,14 @@ const BOX_FACES = [
   [0, 4, 7, 3],
   [1, 2, 6, 5],
 ] as const;
+
+/** The road a Builder sweeps along: the Corridor by default, or a route's street (routes/street.ts). */
+export type RoadLine = {
+  frameAt(s: number, out?: Frame): Frame;
+  matrixAt(s: number, x: number, y: number, out?: Matrix4): Matrix4;
+};
+
+const CORRIDOR: RoadLine = { frameAt, matrixAt };
 
 export class Builder {
   private pos: number[] = [];
@@ -50,7 +75,10 @@ export class Builder {
   private readonly pa: Vector3[] = [];
   private readonly pb: Vector3[] = [];
 
-  constructor(private readonly toLocal: Matrix4) {}
+  constructor(
+    private readonly toLocal: Matrix4,
+    private readonly road: RoadLine = CORRIDOR,
+  ) {}
 
   private push(p: Vector3, uv: readonly [number, number]) {
     this.world.push(p.x, p.y, p.z);
@@ -91,8 +119,8 @@ export class Builder {
       const a = section(s0, mid);
       const b = section(s1, mid);
       if (a.length < 2 || a.length !== b.length) continue;
-      this.place(frameAt(s0, this.fa), a, this.pa);
-      this.place(frameAt(s1, this.fb), b, this.pb);
+      this.place(this.road.frameAt(s0, this.fa), a, this.pa);
+      this.place(this.road.frameAt(s1, this.fb), b, this.pb);
       for (let j = 0; j < a.length - 1; j++) {
         this.quad(this.pa[j], this.pb[j], this.pb[j + 1], this.pa[j + 1], [
           [a[j][0], s0],
@@ -107,7 +135,7 @@ export class Builder {
   /** A quad from road coordinates (s, x, y) corners. */
   roadQuad(c: readonly (readonly [number, number, number])[]) {
     const pts = c.map(([s, x, y]) => {
-      const f = frameAt(s, this.fa);
+      const f = this.road.frameAt(s, this.fa);
       return f.p.clone().addScaledVector(f.r, x).addScaledVector(f.u, y);
     });
     this.quad(
@@ -124,9 +152,28 @@ export class Builder {
    * (applied to a unit cube of half-size 1, so include the scale).
    */
   box(s: number, x: number, y: number, local: Matrix4) {
-    const m = matrixAt(s, x, y).multiply(local);
+    const m = this.road.matrixAt(s, x, y).multiply(local);
     const c = BOX.map(([a, b, d]) => new Vector3(a, b, d).applyMatrix4(m));
     for (const [i, j, k, l] of BOX_FACES) this.quad(c[i], c[j], c[k], c[l]);
+  }
+
+  /**
+   * An irregular blob in the road frame at (s, x, y): an icosahedron with each corner
+   * pushed in or out by `jitter()` (about 1), centred at (cx, cy, cz) in that frame
+   * with radii (rx, ry, rz). Foliage is built from clumps of these.
+   */
+  blob(s: number, x: number, y: number, c: readonly [number, number, number], r: readonly [number, number, number], jitter: () => number) {
+    const m = this.road.matrixAt(s, x, y);
+    const pts = ICO.map((v) => {
+      const k = jitter();
+      return new Vector3(c[0] + v.x * r[0] * k, c[1] + v.y * r[1] * k, c[2] + v.z * r[2] * k).applyMatrix4(m);
+    });
+    const uv = [x + c[0], s] as const;
+    for (const [a, b, d] of ICO_FACES) {
+      this.push(pts[a], uv);
+      this.push(pts[b], uv);
+      this.push(pts[d], uv);
+    }
   }
 
   build(light?: LightFn): BufferGeometry | null {
