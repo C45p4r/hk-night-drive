@@ -136,6 +136,7 @@ function World({ children }: { children: ReactNode }) {
 
 // Loaded only where dev tools may run, so the panel code never reaches c45p4r.dev.
 const DevTools = devToolsAllowed() ? lazy(() => import('./dev/DevTools')) : null;
+const TunePanel = devToolsAllowed() ? lazy(() => import('./dev/TunePanel')) : null;
 
 /**
  * Frame-time probe for tests (not on c45p4r.dev). With `?golden=`, applies the preset
@@ -177,46 +178,53 @@ function Probe() {
 
 export default function DriveCanvas() {
   return (
-    <Canvas
-      className="drive-canvas"
-      gl={createRenderer}
-      // Passed as an object so R3F doesn't pick PCFSoftShadowMap, which WebGPURenderer lacks.
-      shadows={{ enabled: false, type: PCFShadowMap }}
-      aria-hidden="true"
-    >
-      <color attach="background" args={['#070A1C']} />
-      {/* The road fades into the night before the last tile ends. */}
-      <fog attach="fog" args={['#070A1C', 140, 480]} />
-      <Driving />
-      <DriverCamera />
-      <Quality />
-      <NightLighting />
-      <World>
-        <Treadmill />
-        <RouteStreets />
+    <>
+      {TunePanel && (
         <Suspense fallback={null}>
-          <City />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Traffic />
-        </Suspense>
-        <WetRoad />
-        <Drizzle />
-      </World>
-      <Cabin />
-      <Spill />
-      <IntroLoader />
-      <ShotsLoader />
-      <VisorLinks />
-      <Post />
-      <SoundLoader />
-      <FirstFrame />
-      {!isProductionHost() && <Probe />}
-      {DevTools && (
-        <Suspense fallback={null}>
-          <DevTools />
+          <TunePanel />
         </Suspense>
       )}
-    </Canvas>
+      <Canvas
+        className="drive-canvas"
+        gl={createRenderer}
+        // Passed as an object so R3F doesn't pick PCFSoftShadowMap, which WebGPURenderer lacks.
+        shadows={{ enabled: false, type: PCFShadowMap }}
+        aria-hidden="true"
+      >
+        <color attach="background" args={['#070A1C']} />
+        {/* The road fades into the night before the last tile ends. */}
+        <fog attach="fog" args={['#070A1C', 140, 480]} />
+        <Driving />
+        <DriverCamera />
+        <Quality />
+        <NightLighting />
+        <World>
+          <Treadmill />
+          <RouteStreets />
+          <Suspense fallback={null}>
+            <City />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Traffic />
+          </Suspense>
+          <WetRoad />
+          <Drizzle />
+        </World>
+        <Cabin />
+        <Spill />
+        <IntroLoader />
+        <ShotsLoader />
+        <VisorLinks />
+        <Post />
+        <SoundLoader />
+        <FirstFrame />
+        {!isProductionHost() && <Probe />}
+        {DevTools && (
+          <Suspense fallback={null}>
+            <DevTools />
+          </Suspense>
+        )}
+      </Canvas>
+    </>
   );
 }

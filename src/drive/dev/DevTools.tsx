@@ -4,6 +4,7 @@
  *   JSON for tunables.ts;
  * - a quality-tier switch;
  * - the stats-gl overlay;
+ * - ` (backquote) shows and hides the panel and the stats (TunePanel.tsx);
  * - `G` toggles a 40% overlay of public/_ref/T_12831.jpg (kept out of git and builds),
  *   placed where the default camera expects the photo, for alignment.
  */
@@ -12,6 +13,7 @@ import { button, useControls } from 'leva';
 import { useEffect, useMemo } from 'react';
 import Stats from 'stats-gl';
 import { publicUrl } from '../../lib/paths';
+import { $panelOpen } from './panel';
 import { $renderInfo, type Tier } from '../state';
 import { DEFAULTS, RANGES, tune, tunablesJson, type Tunables } from '../tunables';
 
@@ -55,7 +57,13 @@ function useStats() {
     // The container is 0×0 with its graphs (two 90×48 panels) hanging off its top-left corner.
     Object.assign(stats.dom.style, { position: 'fixed', inset: 'auto', left: 'calc(100vw - 192px)', top: 'calc(100vh - 60px)', zIndex: '60' });
     document.body.appendChild(stats.dom);
-    return () => stats.dom.remove();
+    const off = $panelOpen.subscribe((open) => {
+      stats.dom.style.display = open ? '' : 'none';
+    });
+    return () => {
+      off();
+      stats.dom.remove();
+    };
   }, [gl, stats]);
   useFrame(() => stats.update());
 }

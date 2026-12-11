@@ -32,7 +32,7 @@ Read these first, in order:
   - `workers_dev` and `preview_urls` must stay `true` in `wrangler.jsonc`: with routes set and these left out, a `wrangler deploy` turns off the branch previews (`develop-c45p4r-dev.casparleung0219.workers.dev` then answers with error 1042). `npx wrangler triggers deploy` after a build applies trigger settings without deploying code.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
   - Learning Hub and Trip Ahead are separate Workers on `learning-hub.c45p4r.dev` and `trip-ahead.c45p4r.dev`. Only the 301s in `public/_redirects` for their old paths belong here; never serve them from this Worker.
-  - The Leva panel, stats overlay and the `G` key's T_12831 overlay show only in local dev and on previews with `?tune`, never on the production host (the hostname check in `src/drive/dev/gate.ts`, and the panel code in a lazily loaded chunk).
+  - The Leva panel, stats overlay and the `G` key's T_12831 overlay show in local dev and on previews with `?tune`. On the production host they stay out of the page unless that browser was unlocked by opening it once with `?tune` (remembered in localStorage; `?tune=off` locks it again), Caspar's call on 2026-12-11. The `` ` `` key shows and hides the panel and stats. Visitors never load the panel code (`src/drive/dev/gate.ts`, a lazily loaded chunk).
 - **3D stack:** `three` (WebGPURenderer with automatic WebGL 2 fallback, TSL), `@react-three/fiber`, `nanostores`, `simplex-noise`, plus `leva` and `stats-gl` in dev. Check the current versions before installing anything new.
 
 ## Non-negotiables
