@@ -123,3 +123,53 @@ What they settle:
 - Straight-on photos of the 2018 centre panel and the cluster at night in each mode, from an open source. The links above are the closest so far. Caspar no longer has the car.
 - Night dashcam footage of the IEC westbound (none found under an open licence): gantries, lane splits, barriers, the skyline ahead.
 - Font licences: the Transport typeface family and the Chinese face.
+
+## M7 checkpoint 1: routes off the Corridor (2026-12-11)
+
+Read from OpenStreetMap through the Overpass API on 2026-12-11 (© OpenStreetMap contributors, ODbL; add to `CREDITS.md` and the About dialog once any of it is built). Way ids are given so each claim can be checked; routes were traced over the one-way tags with a shortest-path search, so they are legal routes, not necessarily the ones a local would pick.
+
+### What the map says about the westbound exits
+
+| Exit | Where it leaves (lat, lon) | OSM way | Signed destinations in OSM | Versus `road/exits.ts` |
+| --- | --- | --- | --- | --- |
+| 5 | Eastern Harbour Crossing branch, ≈ 22.2900, 114.2131 | 681882496 and neighbours (Route 2) | not tagged | matches |
+| 6 | North Point Interchange slip, 22.2930, 114.2082 | 26994570 (1 lane) | North Point | matches |
+| 6B | The surface split before the Bypass tunnel, 22.2913, 114.1931 | 909080895 (4 lanes) | Causeway Bay 銅鑼灣; Kowloon (C) 九龍（中）; Central (via Gloucester Road) 中區（經告士打道）, cross-harbour tunnel symbol | ours signs Causeway Bay / Wan Chai: **check against a street photo before changing** |
+
+- No other westbound off-slip exists between North Point and Causeway Bay. The Tong Shui Road slip (27030718, 288198086–87, 800116352) is an **on**-slip onto the westbound Corridor, which is what makes a clean way back.
+- West of the 6B split the mainline is the Central–Wan Chai Bypass (Route 4, motorway, 3 lanes, in tunnel). Victoria Park Road's link (`Central Wan Chai Bypass`, trunk_link 271670213 …) also joins Route 4 westbound.
+
+### Roundabouts
+
+No roundabout sits on the Corridor or its slips. The nearest real one is **on Tai Hang Road at Lai Tak Tsuen Road and Fuk Kwan Avenue** (ways 969815760–62, 2 lanes, ≈ 22.2769, 114.1946), up the hill behind Tin Hau. Others in the area (Hong Yue Street, Hong Shing Street in Quarry Bay; Chai Wan Road) are behind the drive or far off its routes.
+
+### Car parks near the exits
+
+| Car park | OSM | Notes |
+| --- | --- | --- |
+| Tin Hau Car Park, 1 King's Road | node 1003282467, multi-storey, public | On the TD's list of government car parks (428 car spaces). Entrance road: service way 86363042 off Hing Fat Street |
+| City Garden car park, North Point | relation 16133346, underground, public | Off City Garden Road |
+| Lai Tak Tsuen car park, Tai Hang | node 1003282413, surface | Next to the roundabout. Public access not confirmed: check before choosing |
+| Fitfort, North Point | node 1011184171, multi-storey, public | Off Tsat Tsz Mui Road |
+| Wilson Parking (Viking Building), Tin Hau | node 1700635863, multi-storey, public | Off Electric Road |
+
+### Candidate routes
+
+**A. Tin Hau Car Park** (government car park; no roundabout)
+- There, by exit 6B (1.7 km): the Corridor 575 m → slip 146 m → Hing Fat Street 149 m → Wing Hing Street 216 m → King's Road 428 m (tram tracks) → Hing Fat Street 97 m → car park road 57 m.
+- Back (1.7 km): car park road → King's Road 33 m → Ngan Mok Street 126 m → Lau Li Street 61 m → Electric Road 143 m → Lau Sin Street 24 m → Hing Fat Street 120 m → Victoria Park Road 194 m → onto Route 4 westbound (the Bypass link).
+
+**B. City Garden, North Point** (the most direct return onto the Corridor itself)
+- There, by exit 6 (2.1 km): the Corridor 340 m → North Point Interchange slip 368 m → Man Hong Street 117 m → King's Road 1.06 km (tram tracks) → Fortress Hill Road 12 m → Power Street 110 m → City Garden Road 70 m.
+- Back (1.3 km to the Corridor): City Garden Road 134 m → Wharf Road 149 m → North Point Road 49 m → Java Road 211 m → Tong Shui Road 151 m → on-slip 256 m → **the westbound Corridor**.
+
+**C. Lai Tak Tsuen, Tai Hang** (the one with a real roundabout)
+- There, by exit 6B (2.9 km): as A to King's Road 376 m → Tung Lo Wan Road 506 m → Tung Lo Wan Drive 100 m → Tai Hang Road Flyover 77 m → Tai Hang Road 472 m → Lai Tak Tsuen Road 218 m.
+- Back (2.8 km): Lai Tak Tsuen Road 186 m → **Tai Hang Road roundabout** → Tai Hang Road 612 m (downhill) → Tung Lo Wan Road 48 m → Moreton Terrace 169 m → Causeway Road 342 m → Hing Fat Street 247 m → Victoria Park Road 194 m → onto Route 4 westbound.
+
+### Still to check before building
+- Exit 6B's sign text on a current photo (OSM's tags versus ours).
+- Lai Tak Tsuen car park's public access, and every car park's real entrance (barrier side, ramp, height limit).
+- Signal positions along each route (OSM tags only some), and which junctions have yellow boxes and lane arrows.
+- The street-level signs on each route: TD blue (primary) and white (local) direction signs, read from photos, not made up.
+- King's Road carries tram tracks: tracks are scenery, trams stay out of scope (v2 traffic).
