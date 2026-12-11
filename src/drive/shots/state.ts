@@ -12,6 +12,7 @@
  * shots chunk (Shots.tsx) decides when, moves the camera and shows the car from outside;
  * this module only holds the state, so the page and the drive can share it cheaply.
  */
+import { trip } from '../routes/trip';
 import { atom } from 'nanostores';
 import { introActive } from '../intro/state';
 import { $about, $reduceMotion, $view } from '../state';
@@ -33,7 +34,7 @@ export const shot = {
 
 /** Whether a shot may start now. */
 export function shotsAllowed(): boolean {
-  return shot.ready && $view.get() === 'drive' && !$reduceMotion.get() && !$about.get() && !introActive();
+  return shot.ready && $view.get() === 'drive' && !$reduceMotion.get() && !$about.get() && !introActive() && !trip.leg;
 }
 
 /** Start a shot if the rules allow one. */

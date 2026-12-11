@@ -21,10 +21,20 @@
  * Setting off again (Esc, D, the P switch) is `rejoining`, under autopilot, which
  * pulls out, merges back and returns to its lane. The drive mode sets the pace
  * (car.ts), and the car only sets off when it's on.
+ *
+ * With a destination chosen (routes/trip.ts), autopilot heads for the exit lane before
+ * the loop whose exit the route leaves by, and where the slip road is fully apart the
+ * car leaves the Corridor onto the route's "there" leg, a real street route from OSM.
+ * It stops at the car park; setting off takes the "back" leg, which joins the slip
+ * road a couple of loops on, and the car merges back as it does from the lay-by.
+ * Without a destination, autopilot never leaves the Corridor.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { frameAt, type Frame } from './road/centreline';
-import { canCrossSlipLine, GANTRY_S, gantryAhead, HOME_LANE, LANES, LAYBY_S, lanePosition, loopS, LOOP, SLIP_LANES } from './road/layout';
+import { canCrossSlipLine, GANTRY_S, gantryAhead, HOME_LANE, LANES, LAYBY_S, lanePosition, loopIndex, loopS, LOOP, SLIP_LANES, SPLIT } from './road/layout';
+import { EXITS } from './road/exits';
+import { frameAt as corridorFrame, matrixAt as corridorMatrix } from './road/centreline';
+import { destinationInfo, resetTrip, trip, type Leg } from './routes/trip';
 import { car, pace, startCar } from './car';
 import type { Gear, Lane, Phase } from './state';
 import { tune } from './tunables';
@@ -139,6 +149,7 @@ export function touch() {
 /** Why a lane change one lane toward `dir` can't happen at all (not just not yet), or '' if it can. */
 function laneBlocked(dir: -1 | 1, lead: number): string {
   if (drive.phase === 'parked') return 'parked';
+  if (trip.leg) return 'street';
   const current = laneAt();
   const target = Math.min(LANES, Math.max(1, Math.round(drive.to) + dir));
   if (target === Math.round(drive.to)) return 'edge';
@@ -190,7 +201,7 @@ export function changeLane(dir: -1 | 1): boolean {
 
 /** Pull over and park at the next lay-by, under autopilot. False if already parked or on the way. */
 export function pullOver(): boolean {
-  if (drive.phase === 'parked' || drive.phase === 'exiting') return false;
+  if (drive.phase === 'parked' || drive.phase === 'exiting' || trip.leg) return false;
   car.pullOver = true;
   drive.autopilot = true;
   drive.lastInput = -Infinity;
@@ -211,10 +222,170 @@ export function rejoin() {
   }
   car.pendingRejoin = false;
   if (car.gear !== 'B') car.gear = 'D';
+  if (trip.leg === 'there') {
+    startBackLeg();
+    return;
+  }
   drive.phase = 'rejoining';
   drive.autopilot = true;
   drive.lastInput = -Infinity;
   drive.lastLaneChange = drive.time;
+}
+
+/** Speed limits on a leg: 50 km/h in town (the urban default), 70 on the slip roads' decks. */
+const STREET_KMH = 50;
+const DECK_KMH = 70;
+/** Corners on a leg: the sideways acceleration autopilot allows (m/s²), and how hard it brakes for them. */
+const LAT_ACCEL = 2;
+const CURVE_BRAKE = 2.5;
+/** The back leg stays drawn this far past the join (m), for the mirrors. */
+const BACK_SHOWN = 300;
+
+const mA = new Matrix4();
+const mB = new Matrix4();
+
+/** The loop whose slip road the car would take next: this one while its diverge is ahead, else the next. */
+function nextExitLoop(s: number): number {
+  return loopS(s) < SPLIT.divergeTo ? loopIndex(s) : loopIndex(s) + 1;
+}
+
+function exitOfLoop(k: number): string {
+  return EXITS[((k % EXITS.length) + EXITS.length) % EXITS.length].number;
+}
+
+/** True while autopilot should be heading for the exit lane to leave for the destination. */
+function exitWanted(): boolean {
+  const d = destinationInfo();
+  if (!d || !trip.mod || trip.leg) return false;
+  return exitOfLoop(nextExitLoop(drive.s)) === d.exit;
+}
+
+/** The street the car is on, if it's on a leg. */
+export function legLine() {
+  return trip.leg && trip.mod && trip.destination ? trip.mod.line(trip.destination, trip.leg) : null;
+}
+
+/** Works out where the there leg sits, once the loop it leaves from is the next one. */
+function placeThere() {
+  const d = destinationInfo();
+  if (!d || !trip.mod) return;
+  const k = nextExitLoop(drive.s);
+  if (exitOfLoop(k) !== d.exit) {
+    trip.placed.there = false;
+    return;
+  }
+  const at = k * LOOP + SPLIT.divergeTo;
+  if (trip.placed.there && trip.attachS === at) return;
+  const line = trip.mod.line(d.id, 'there');
+  const pos = lanePosition(1, at);
+  corridorMatrix(at, pos.x, pos.y, mA);
+  line.matrixAt(0, line.carX(0), 0, mB);
+  trip.place.there.copy(mA).multiply(mB.invert());
+  trip.attachS = at;
+  trip.placed.there = true;
+  trip.route = d.id;
+}
+
+/** From the car park: onto the back leg, placed so it ends on the slip road two loops on. */
+function startBackLeg() {
+  const d = destinationInfo();
+  if (!d || !trip.mod) return;
+  const line = trip.mod.line(d.id, 'back');
+  const at = (loopIndex(trip.attachS) + 2) * LOOP + SPLIT.mergeFrom;
+  const pos = lanePosition(1, at);
+  corridorMatrix(at, pos.x, pos.y, mA);
+  line.matrixAt(line.length, line.carX(line.length), 0, mB);
+  trip.place.back.copy(mA).multiply(mB.invert());
+  trip.placed.back = true;
+  trip.joinS = at;
+  trip.leg = 'back';
+  trip.ls = 0;
+  drive.s = at;
+  drive.phase = 'cruise';
+  drive.autopilot = true;
+  drive.lastInput = -Infinity;
+  drive.from = drive.to = 1;
+  drive.t = 1;
+  drive.w = 0;
+  drive.signal = 0;
+  drive.attitudeReady = false;
+}
+
+/** Driving a leg: its speed limit, slowing for corners ahead, stopping at the car park; off the end of the back leg, onto the slip road. */
+function stepLeg(dt: number, v0: number) {
+  const d = tune.drive;
+  const line = legLine();
+  if (!line) {
+    trip.leg = null;
+    return;
+  }
+  if (!drive.autopilot && drive.time - drive.lastInput > d.autopilotResumeS) drive.autopilot = true;
+  if (drive.autopilot && car.gear !== 'B') car.gear = 'D';
+
+  const limit = (line.surfaceAt(trip.ls) === 'deck' ? DECK_KMH : STREET_KMH) / 3.6;
+  let safe = limit;
+  for (let a = 0; a <= 90; a += 5) {
+    const k = Math.abs(line.curvature(trip.ls + a));
+    const vc = Math.max(3, Math.sqrt(LAT_ACCEL / Math.max(k, 1e-4)));
+    safe = Math.min(safe, Math.sqrt(vc * vc + 2 * CURVE_BRAKE * a));
+  }
+  if (drive.pedal > 0 && car.gear !== 'N') drive.v = Math.min(d.maxKmh / 3.6, drive.v + d.accel * pace() * dt);
+  else if (drive.pedal < 0) drive.v = Math.max(0, drive.v - d.brake * pace() * dt);
+  else if (drive.autopilot) {
+    const rate = (drive.v < safe ? AUTOPILOT_ACCEL * pace() : d.brake * 0.8) * dt;
+    drive.v += Math.max(-rate, Math.min(rate, safe - drive.v));
+  } else {
+    const decel = ROLL + DRAG * drive.v * drive.v + (car.gear === 'B' ? ENGINE_BRAKE : 0);
+    drive.v = Math.max(0, drive.v - decel * d.coast * dt);
+  }
+
+  if (trip.leg === 'there') {
+    // The car park entrance ends the leg: brake to stop there, and creep the last bit.
+    const left = line.length - trip.ls;
+    drive.v = Math.min(drive.v, Math.max(left > 0.05 ? 0.4 : 0, Math.sqrt(2 * d.parkDecel * Math.max(0, left))));
+  }
+  trip.ls += drive.v * dt;
+
+  if (trip.leg === 'there' && line.length - trip.ls < 0.05) {
+    trip.ls = line.length;
+    drive.v = 0;
+    drive.phase = 'parked';
+    drive.parkS = drive.s;
+    drive.signal = 0;
+  } else if (trip.leg === 'back' && trip.ls >= line.length) {
+    // Onto the slip road, merging back as from the lay-by.
+    const over = trip.ls - line.length;
+    trip.leg = null;
+    trip.ls = 0;
+    trip.destination = null;
+    trip.placed.there = false;
+    trip.showBackUntil = trip.joinS + BACK_SHOWN;
+    drive.s = trip.joinS + over;
+    drive.from = drive.to = 1;
+    drive.t = 1;
+    drive.w = 0;
+    drive.phase = 'rejoining';
+    drive.autopilot = true;
+    drive.lastLaneChange = drive.time;
+  }
+
+  drive.accel += ((drive.v - v0) / dt - drive.accel) * (1 - Math.exp(-dt / 0.35));
+  updatePose(dt);
+}
+
+/** The road's frame `ahead` metres in front of the car, in world space, on whichever road it is on. */
+export function roadFrame(ahead: number, out: Frame): Frame {
+  const line = legLine();
+  if (line) {
+    line.frameAt(Math.min(line.length, trip.ls + ahead), out);
+    const P = trip.place[trip.leg as Leg];
+    out.p.applyMatrix4(P);
+    out.t.transformDirection(P);
+    out.r.transformDirection(P);
+    out.u.transformDirection(P);
+    return out;
+  }
+  return corridorFrame(drive.s + ahead, out);
 }
 
 export function step(dt: number) {
@@ -231,6 +402,10 @@ export function step(dt: number) {
     drive.v = 0;
     drive.accel = 0;
     updatePose(dt);
+    return;
+  }
+  if (trip.leg) {
+    stepLeg(dt, v0);
     return;
   }
 
@@ -289,7 +464,8 @@ export function step(dt: number) {
   }
 
   // Autopilot heads back to its lane (or, pulling over, to the exit lane), one lane at a time, where allowed.
-  const goal = car.pullOver ? 1 : HOME_LANE;
+  const leaving = exitWanted();
+  const goal = car.pullOver || leaving ? 1 : HOME_LANE;
   const cruising = d.autopilotKmh / 3.6;
   const front = drive.s + CAR_LENGTH / 2;
   const slowAhead = (lane: number, within: number) => {
@@ -297,18 +473,31 @@ export function step(dt: number) {
     return !!lead && lead.gap < within && lead.v < cruising - 1.5;
   };
   if (resumable && drive.autopilot && drive.from === drive.to && !drive.signal && drive.time - drive.lastLaneChange > 1.5) {
-    if (!car.pullOver && drive.to < LANES && drive.to > SLIP_LANES && slowAhead(drive.to, 45) && drive.time - drive.lastLaneChange > 3) {
+    if (!car.pullOver && !leaving && drive.to < LANES && drive.to > SLIP_LANES && slowAhead(drive.to, 45) && drive.time - drive.lastLaneChange > 3) {
       // Overtake on the right.
       changeLane(1);
     } else if (drive.to !== goal) {
       const next = drive.to + (drive.to < goal ? 1 : -1);
       // Back left only once the lane there is clear of the slow vehicle being passed.
-      if (car.pullOver || !slowAhead(next, 60)) changeLane(drive.to < goal ? 1 : -1);
+      if (car.pullOver || leaving || !slowAhead(next, 60)) changeLane(drive.to < goal ? 1 : -1);
     }
   }
   if (drive.phase === 'rejoining' && drive.from === drive.to && drive.to > SLIP_LANES) drive.phase = 'cruise';
 
+  // Leaving for a destination: the route's exit, in the exit lane, where the slip road is fully apart.
+  const leaveFor = trip.destination && trip.mod && !car.pullOver && resumable;
+  if (leaveFor) placeThere();
+  const sBefore = drive.s;
   drive.s += drive.v * dt;
+  if (leaveFor) {
+    const crossed = sBefore < trip.attachS && drive.s >= trip.attachS;
+    if (crossed && trip.placed.there && drive.from === drive.to && drive.to <= SLIP_LANES && !drive.signal) {
+      trip.leg = 'there';
+      trip.ls = drive.s - trip.attachS;
+      drive.s = trip.attachS;
+      drive.phase = 'cruise';
+    }
+  }
 
   // Pulling over: on the slip road (past the gantry, in the exit lane) with room to stop before the lay-by, head into it.
   const l = loopS(drive.s);
@@ -396,16 +585,31 @@ function pathCurvature(s: number): number {
 /** Where the car is and which way it points, from the road, the lane, the lane change and the lay-by. */
 function updatePose(dt: number) {
   const s = drive.s;
-  const lane = laneAt();
-  const now = lanePosition(lane, s, bayAt(s));
-  frameAt(s, fNow);
-  pNow.copy(fNow.p).addScaledVector(fNow.r, now.x).addScaledVector(fNow.u, now.y);
-
-  // Heading: toward where the car will be a moment from now (lane change, slip road and lay-by included).
   const ahead = Math.max(LOOK_MIN, drive.v * LOOK);
-  const next = lanePosition(laneAt(ahead / Math.max(drive.v, 0.1)), s + ahead, bayAt(s + ahead));
-  frameAt(s + ahead, fNext);
-  pNext.copy(fNext.p).addScaledVector(fNext.r, next.x).addScaledVector(fNext.u, next.y);
+  const line = legLine();
+  if (line) {
+    // On a leg: the car's lane on the street, placed in the world.
+    const P = trip.place[trip.leg as Leg];
+    const ls = trip.ls;
+    line.frameAt(ls, fNow);
+    line.pointAt(ls, line.carX(ls), 0, pNow);
+    const la = ls + ahead;
+    if (la <= line.length) line.pointAt(la, line.carX(la), 0, pNext);
+    else pNext.copy(line.pointAt(line.length, line.carX(line.length), 0, pNext)).addScaledVector(line.frameAt(line.length, fNext).t, la - line.length);
+    pNow.applyMatrix4(P);
+    pNext.applyMatrix4(P);
+    fNow.u.transformDirection(P);
+  } else {
+    const lane = laneAt();
+    const now = lanePosition(lane, s, bayAt(s));
+    frameAt(s, fNow);
+    pNow.copy(fNow.p).addScaledVector(fNow.r, now.x).addScaledVector(fNow.u, now.y);
+
+    // Heading: toward where the car will be a moment from now (lane change, slip road and lay-by included).
+    const next = lanePosition(laneAt(ahead / Math.max(drive.v, 0.1)), s + ahead, bayAt(s + ahead));
+    frameAt(s + ahead, fNext);
+    pNext.copy(fNext.p).addScaledVector(fNext.r, next.x).addScaledVector(fNext.u, next.y);
+  }
   fwd.subVectors(pNext, pNow).normalize();
   right.crossVectors(fwd, fNow.u).normalize();
   up.crossVectors(right, fwd);
@@ -420,7 +624,7 @@ function updatePose(dt: number) {
     drive.attitude.slerp(target, 1 - Math.exp(-dt / lag));
   }
 
-  drive.curvature = pathCurvature(s);
+  drive.curvature = line ? line.curvature(trip.ls + Math.max(2, drive.v * 0.15)) : pathCurvature(s);
 
   eye.compose(pNow, drive.attitude, ONE);
   eye.multiply(eyeOffset.makeTranslation(EYE_RIGHT, tune.camera.eyeHeight, 0));
@@ -437,7 +641,7 @@ export function readout() {
     autopilot: drive.autopilot,
     phase: drive.phase,
     gear: (parked ? 'P' : car.gear) as Gear,
-    gantryMetres: ahead <= 400 && drive.phase !== 'exiting' && !parked ? ahead : -1,
+    gantryMetres: ahead <= 400 && drive.phase !== 'exiting' && !parked && !trip.leg ? ahead : -1,
     /** The indicator: −1 left, 1 right, 0 none (signalling ahead of a lane change, and during it). */
     signal: signalDir(),
   };
@@ -460,6 +664,7 @@ export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
   drive.attitudeReady = false;
   car.pullOver = false;
   car.pendingRejoin = false;
+  resetTrip();
 }
 
 export type DrivePreset = { s: number; kmh: number; from: number; to: number; t: number; pulledOver?: boolean };
@@ -480,5 +685,6 @@ export function placeCar(p: DrivePreset) {
   drive.attitudeReady = false;
   drive.frozen = true;
   car.pullOver = !!p.pulledOver;
+  resetTrip();
   updatePose(0);
 }

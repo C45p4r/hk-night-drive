@@ -57,6 +57,14 @@ const BOX_FACES = [
   [1, 2, 6, 5],
 ] as const;
 
+/** The road a Builder sweeps along: the Corridor by default, or a route's street (routes/street.ts). */
+export type RoadLine = {
+  frameAt(s: number, out?: Frame): Frame;
+  matrixAt(s: number, x: number, y: number, out?: Matrix4): Matrix4;
+};
+
+const CORRIDOR: RoadLine = { frameAt, matrixAt };
+
 export class Builder {
   private pos: number[] = [];
   private world: number[] = [];
@@ -67,7 +75,10 @@ export class Builder {
   private readonly pa: Vector3[] = [];
   private readonly pb: Vector3[] = [];
 
-  constructor(private readonly toLocal: Matrix4) {}
+  constructor(
+    private readonly toLocal: Matrix4,
+    private readonly road: RoadLine = CORRIDOR,
+  ) {}
 
   private push(p: Vector3, uv: readonly [number, number]) {
     this.world.push(p.x, p.y, p.z);
@@ -108,8 +119,8 @@ export class Builder {
       const a = section(s0, mid);
       const b = section(s1, mid);
       if (a.length < 2 || a.length !== b.length) continue;
-      this.place(frameAt(s0, this.fa), a, this.pa);
-      this.place(frameAt(s1, this.fb), b, this.pb);
+      this.place(this.road.frameAt(s0, this.fa), a, this.pa);
+      this.place(this.road.frameAt(s1, this.fb), b, this.pb);
       for (let j = 0; j < a.length - 1; j++) {
         this.quad(this.pa[j], this.pb[j], this.pb[j + 1], this.pa[j + 1], [
           [a[j][0], s0],
@@ -124,7 +135,7 @@ export class Builder {
   /** A quad from road coordinates (s, x, y) corners. */
   roadQuad(c: readonly (readonly [number, number, number])[]) {
     const pts = c.map(([s, x, y]) => {
-      const f = frameAt(s, this.fa);
+      const f = this.road.frameAt(s, this.fa);
       return f.p.clone().addScaledVector(f.r, x).addScaledVector(f.u, y);
     });
     this.quad(
@@ -141,7 +152,7 @@ export class Builder {
    * (applied to a unit cube of half-size 1, so include the scale).
    */
   box(s: number, x: number, y: number, local: Matrix4) {
-    const m = matrixAt(s, x, y).multiply(local);
+    const m = this.road.matrixAt(s, x, y).multiply(local);
     const c = BOX.map(([a, b, d]) => new Vector3(a, b, d).applyMatrix4(m));
     for (const [i, j, k, l] of BOX_FACES) this.quad(c[i], c[j], c[k], c[l]);
   }
@@ -152,7 +163,7 @@ export class Builder {
    * with radii (rx, ry, rz). Foliage is built from clumps of these.
    */
   blob(s: number, x: number, y: number, c: readonly [number, number, number], r: readonly [number, number, number], jitter: () => number) {
-    const m = matrixAt(s, x, y);
+    const m = this.road.matrixAt(s, x, y);
     const pts = ICO.map((v) => {
       const k = jitter();
       return new Vector3(c[0] + v.x * r[0] * k, c[1] + v.y * r[1] * k, c[2] + v.z * r[2] * k).applyMatrix4(m);

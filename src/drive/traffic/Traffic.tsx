@@ -36,6 +36,7 @@ import { lamps } from '../road/materials';
 import { lampLight } from '../road/lamps';
 import { lampHeads } from '../road/tile';
 import { noise1, rng } from '../rng';
+import { trip } from '../routes/trip';
 import { drive, laneAt } from '../sim';
 import { tune } from '../tunables';
 import { buildModel, MODELS, policeLivery, type Pieces } from './models';
@@ -77,7 +78,7 @@ const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 function carIn(lane: number, a: number, b: number): boolean {
   const l = laneAt();
   const lanes = drive.from === drive.to ? [drive.to] : [Math.floor(l), Math.ceil(l), drive.to];
-  return lanes.includes(lane) && drive.s + CAR_LENGTH / 2 > a && drive.s - CAR_LENGTH / 2 < b;
+  return !trip.leg && lanes.includes(lane) && drive.s + CAR_LENGTH / 2 > a && drive.s - CAR_LENGTH / 2 < b;
 }
 
 function choose(sp: Spawner, time: number): { model: ModelId; colour: string; police: boolean; lane: number; kmh: number } | null {
