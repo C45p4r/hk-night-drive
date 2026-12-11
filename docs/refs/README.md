@@ -173,3 +173,8 @@ No roundabout sits on the Corridor or its slips. The nearest real one is **on Ta
 - Signal positions along each route (OSM tags only some), and which junctions have yellow boxes and lane arrows.
 - The street-level signs on each route: TD blue (primary) and white (local) direction signs, read from photos, not made up.
 - King's Road carries tram tracks: tracks are scenery, trams stay out of scope (v2 traffic).
+
+### Decided and checked (2026-12-11)
+- Caspar chose all three routes, A, B and C.
+- Exit 6B's sign: OSM tags Causeway Bay; Kowloon (C); Central (via Gloucester Road), and the English Wikipedia table lists Causeway Bay, Happy Valley, Wan Chai and Kowloon (Central). Both name Causeway Bay and Kowloon (C), and the drive's Causeway Bay / Wan Chai is in only one. Still no photo of the current sign: leave `exits.ts` until one is found (Street View or a fresh photo).
+- Lai Tak Tsuen car park: no source found on whether visitors can park there by the hour. It is a housing estate car park, so the drive may need its real visitor rule; ask Caspar, or check on site or in Street View, before checkpoint 4 builds it.
