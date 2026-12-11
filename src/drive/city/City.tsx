@@ -12,6 +12,7 @@ import { Group, Matrix4, Mesh } from 'three/webgpu';
 import { REFLECT } from '../look/wet';
 import { matrixAt, TILE } from '../road/centreline';
 import { drive } from '../sim';
+import { trip } from '../routes/trip';
 import { tune } from '../tunables';
 import { buildCityTile } from './blocks';
 import { facadeMaterial, warningLightMaterial } from './facade';
@@ -143,6 +144,9 @@ export default function City() {
     }
 
     cityLive.ready = true;
+    // On a route's street the blocks beside the Corridor would stand in the way (the streets get their own in M7 checkpoint 3).
+    const onStreet = !!trip.leg;
+    for (const tile of tiles.current.values()) tile.group.visible = !onStreet;
     for (const tile of [...tiles.current.values(), ...shore.values()]) {
       tile.group.matrix.multiplyMatrices(drive.worldToEye, tile.world);
       tile.group.matrixWorldNeedsUpdate = true;
